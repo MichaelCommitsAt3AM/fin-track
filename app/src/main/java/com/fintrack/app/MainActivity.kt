@@ -244,6 +244,7 @@ class MainActivity : FragmentActivity() { // Changed to FragmentActivity for Bio
                     // Offline banner state management
                     val isOnline by mainViewModel.isOnline.collectAsState()
                     val currentUser by mainViewModel.currentUser.collectAsState()
+                    val canSync by mainViewModel.canSync.collectAsState()
                     var showOfflineBanner by remember { mutableStateOf(true) }
 
                     // Reset banner visibility when coming back online
@@ -338,7 +339,8 @@ class MainActivity : FragmentActivity() { // Changed to FragmentActivity for Bio
 
                         // Global Offline Banner
                         AnimatedVisibility(
-                                visible = !isOnline && showOfflineBanner,
+                                // Phone-only / sync-off profiles work fully offline: no banner
+                                visible = canSync && !isOnline && showOfflineBanner,
                                 enter = slideInVertically(initialOffsetY = { -it }),
                                 exit = slideOutVertically(targetOffsetY = { -it }),
                                 modifier = Modifier

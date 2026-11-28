@@ -13,7 +13,6 @@ import androidx.compose.ui.unit.dp
 import com.fintrack.app.core.domain.model.LookbackPeriod
 import com.fintrack.app.core.domain.model.onboarding.SyncProgress
 import com.fintrack.app.presentation.onboarding.MpesaOnboardingViewModel
-import com.fintrack.app.presentation.ui.theme.FinTrackGreen
 
 /**
  * Syncing step: Displays progress while scanning M-Pesa SMS messages.
@@ -60,14 +59,14 @@ fun SyncingStep(
             CircularProgressIndicator(
                 modifier = Modifier.size(100.dp),
                 strokeWidth = 8.dp,
-                color = FinTrackGreen
+                color = MaterialTheme.colorScheme.primary
             )
         } else {
             Icon(
                 imageVector = Icons.Default.CheckCircle,
                 contentDescription = null,
                 modifier = Modifier.size(100.dp),
-                tint = FinTrackGreen
+                tint = MaterialTheme.colorScheme.primary
             )
         }
         
@@ -79,7 +78,7 @@ fun SyncingStep(
             style = MaterialTheme.typography.bodyLarge,
             textAlign = TextAlign.Center,
             color = if (syncProgress.isComplete) 
-                FinTrackGreen 
+                MaterialTheme.colorScheme.primary 
             else 
                 MaterialTheme.colorScheme.onSurface
         )
@@ -92,7 +91,7 @@ fun SyncingStep(
                 text = "${syncProgress.parsedTransactions} transactions found",
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
-                color = FinTrackGreen
+                color = MaterialTheme.colorScheme.primary
             )
         }
         

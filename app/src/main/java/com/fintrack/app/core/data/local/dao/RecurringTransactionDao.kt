@@ -17,6 +17,12 @@ interface RecurringTransactionDao {
     @Query("SELECT * FROM recurring_transactions WHERE userId = :userId ORDER BY startDate DESC")
     fun getAllRecurringTransactions(userId: String): Flow<List<RecurringTransactionEntity>>
 
+    @Query("SELECT * FROM recurring_transactions WHERE userId = :userId")
+    suspend fun getAllOnce(userId: String): List<RecurringTransactionEntity>
+
+    @Query("UPDATE recurring_transactions SET lastGeneratedDate = :date WHERE id = :id")
+    suspend fun setLastGeneratedDate(id: Int, date: Long)
+
     // Delete a specific recurring transaction for a user
     @Query("DELETE FROM recurring_transactions WHERE userId = :userId AND category = :category")
     suspend fun delete(userId: String, category: String)

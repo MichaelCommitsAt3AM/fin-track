@@ -309,7 +309,7 @@ fun MerchantItem(
                 fontWeight = FontWeight.Medium
             )
             Text(
-                text = "${item.transactionCount} txns • Total: ${String.format("%.0f", item.totalAmount)}",
+                text = "${item.transactionCount} txns • Total: ${com.fintrack.app.core.util.formatMoney(item.totalAmount, "Ksh")}",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )

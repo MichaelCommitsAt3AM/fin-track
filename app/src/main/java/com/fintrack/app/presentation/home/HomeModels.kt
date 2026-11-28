@@ -10,6 +10,7 @@ data class UserUiModel(
 )
 
 data class TransactionUiModel(
+    val id: String,
     val name: String,
     val category: String,
     val date: String,

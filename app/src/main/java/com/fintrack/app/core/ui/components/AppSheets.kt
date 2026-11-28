@@ -127,6 +127,7 @@ fun AppActionSheet(
         onDismissRequest = { if (dismissible) onDismiss() },
         sheetState = sheetState,
         containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        contentColor = MaterialTheme.colorScheme.onSurface,
         dragHandle = { BottomSheetDefaults.DragHandle() }
     ) {
         Column(

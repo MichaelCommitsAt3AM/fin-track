@@ -257,15 +257,6 @@ fun BiometricLoginScreen(
                         style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold)
                     )
                 }
-
-                Spacer(modifier = Modifier.height(16.dp))
-
-                TextButton(onClick = { /* Handle trouble logging in */ }) {
-                    Text(
-                        text = "Trouble logging in?",
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
             }
         }
     }

@@ -14,7 +14,8 @@ fun RecurringTransaction.toEntity(): RecurringTransactionEntity {
         category = this.category,
         startDate = this.startDate,
         frequency = this.frequency.name,
-        notes = this.notes
+        notes = this.notes,
+        lastGeneratedDate = this.lastGeneratedDate
     )
 }
 
@@ -27,6 +28,7 @@ fun RecurringTransactionEntity.toDomain(): RecurringTransaction {
         category = this.category,
         startDate = this.startDate,
         frequency = RecurrenceFrequency.valueOf(this.frequency),
-        notes = this.notes
+        notes = this.notes,
+        lastGeneratedDate = this.lastGeneratedDate
     )
 }

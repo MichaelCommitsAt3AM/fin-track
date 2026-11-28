@@ -40,6 +40,12 @@ interface TransactionRepository {
 
     suspend fun insertRecurringTransaction(recurringTransaction: RecurringTransaction)
 
+    /**
+     * Adds a transaction for every recurring occurrence that has come due since the last run.
+     * @return how many transactions were added.
+     */
+    suspend fun generateDueRecurringTransactions(now: Long = System.currentTimeMillis()): Int
+
     suspend fun syncTransactionsFromCloud()
 
     suspend fun syncRecurringTransactionsFromCloud() // ADD THIS

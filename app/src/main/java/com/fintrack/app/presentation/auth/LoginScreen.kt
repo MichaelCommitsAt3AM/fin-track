@@ -1,5 +1,12 @@
 package com.fintrack.app.presentation.auth
 
+import com.fintrack.app.core.ui.components.AppActionSheet
+import com.fintrack.app.core.ui.components.SheetAction
+import com.fintrack.app.core.ui.components.SheetActionKind
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import android.app.Activity
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -9,17 +16,14 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.ClickableText
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.PhoneAndroid
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -35,7 +39,6 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.fintrack.app.core.util.AppLogger
 import com.fintrack.app.R
-import com.fintrack.app.presentation.ui.theme.FinTrackGreen
 import com.google.android.gms.auth.api.signin.GoogleSignIn
 import com.google.android.gms.auth.api.signin.GoogleSignInOptions
 import com.google.android.gms.common.api.ApiException
@@ -55,7 +58,6 @@ fun LoginScreen(
 ) {
     val state by viewModel.uiState.collectAsState()
     val isLinking by viewModel.isLinking.collectAsState()
-    var showLocalOnlyDialog by remember { mutableStateOf(false) }
     val context = LocalContext.current
     var passwordVisible by remember { mutableStateOf(false) }
 
@@ -87,33 +89,20 @@ fun LoginScreen(
     }
 
     if (state.showEmailVerificationDialog) {
-        AlertDialog(
-            onDismissRequest = { viewModel.dismissDialog() },
-            title = { Text("Verify your Email") },
-            text = { Text("We have sent a verification link to ${state.email}. Please check your inbox and click the link before logging in.") },
-            confirmButton = {
-                TextButton(onClick = { viewModel.dismissDialog() }) {
-                    Text("OK")
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { viewModel.onEvent(AuthUiEvent.ResendVerificationEmail) }) {
-                    Text("Resend Email")
-                }
-            }
+        AppActionSheet(
+            title = "Verify your email",
+            icon = Icons.Default.Email,
+            heading = "Check your inbox",
+            message = "We sent a verification link to ${state.email}. Open it, then log in again.",
+            onDismiss = { viewModel.dismissDialog() },
+            actions = listOf(
+                SheetAction("Resend email", SheetActionKind.SECONDARY) { viewModel.onEvent(AuthUiEvent.ResendVerificationEmail) },
+                SheetAction("OK") { viewModel.dismissDialog() }
+            )
         )
     }
 
     if (state.pendingCombineUid != null) CombineDataDialog(viewModel)
-    if (showLocalOnlyDialog) {
-        LocalOnlyConfirmDialog(
-            onConfirm = {
-                showLocalOnlyDialog = false
-                viewModel.continueWithoutAccount()
-            },
-            onDismiss = { showLocalOnlyDialog = false }
-        )
-    }
 
     // Listen for one-time events
     LaunchedEffect(key1 = true) {
@@ -153,7 +142,7 @@ fun LoginScreen(
             // Logo
             Text(
                 text = "FinTrack",
-                style = MaterialTheme.typography.headlineMedium.copy(color = FinTrackGreen, fontSize = 36.sp),
+                style = MaterialTheme.typography.headlineMedium.copy(color = MaterialTheme.colorScheme.primary, fontSize = 36.sp),
                 fontWeight = FontWeight.Bold
             )
 
@@ -187,13 +176,15 @@ fun LoginScreen(
                 leadingIcon = {
                     Icon(
                         imageVector = Icons.Default.Email,
-                        contentDescription = "Email",
+                        contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 },
+                // Email keyboard (with @), and Next moves to the password field
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next),
                 shape = RoundedCornerShape(12.dp),
                 colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = FinTrackGreen,
+                    focusedBorderColor = MaterialTheme.colorScheme.primary,
                     unfocusedBorderColor = MaterialTheme.colorScheme.outline,
                     focusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
                     unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer
@@ -218,20 +209,23 @@ fun LoginScreen(
                 leadingIcon = {
                     Icon(
                         imageVector = Icons.Default.Lock,
-                        contentDescription = "Password",
+                        contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 },
                 trailingIcon = {
                     val icon = if (passwordVisible) Icons.Default.Visibility else Icons.Default.VisibilityOff
                     IconButton(onClick = { passwordVisible = !passwordVisible }) {
-                        Icon(imageVector = icon, contentDescription = "Toggle password visibility")
+                        Icon(imageVector = icon, contentDescription = if (passwordVisible) "Hide password" else "Show password")
                     }
                 },
+                // "Done" on the keyboard logs in, like tapping the button
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { if (!state.isLoading) viewModel.onEvent(AuthUiEvent.SignIn) }),
                 visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
                 shape = RoundedCornerShape(12.dp),
                 colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = FinTrackGreen,
+                    focusedBorderColor = MaterialTheme.colorScheme.primary,
                     unfocusedBorderColor = MaterialTheme.colorScheme.outline,
                     focusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
                     unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer
@@ -243,17 +237,13 @@ fun LoginScreen(
             Spacer(modifier = Modifier.height(12.dp))
 
             // Forgot Password
-            ClickableText(
-                text = AnnotatedString("Forgot Password?"),
-                onClick = { onNavigateToForgotPassword() },
-                style = TextStyle(
-                    color = FinTrackGreen,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Medium,
-                    textDecoration = TextDecoration.Underline
-                ),
-                modifier = Modifier.fillMaxWidth(),
-            )
+            // TextButton instead of ClickableText: 48dp touch target and read as a button
+            TextButton(
+                onClick = onNavigateToForgotPassword,
+                modifier = Modifier.align(Alignment.End)
+            ) {
+                Text("Forgot Password?", fontWeight = FontWeight.Medium)
+            }
 
             Spacer(modifier = Modifier.height(24.dp))
 
@@ -265,7 +255,7 @@ fun LoginScreen(
                     onClick = { viewModel.onEvent(AuthUiEvent.SignIn) },
                     modifier = Modifier.fillMaxWidth().height(56.dp),
                     shape = RoundedCornerShape(12.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = FinTrackGreen)
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
                 ) {
                     Text("Log In", fontSize = 18.sp, fontWeight = FontWeight.Bold)
                 }
@@ -304,57 +294,9 @@ fun LoginScreen(
 
                 // Local-only option: a first-class choice, not a hidden link
                 if (!isLinking) {
-                    Spacer(modifier = Modifier.height(20.dp))
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        HorizontalDivider(modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.outlineVariant)
-                        Text(
-                            "or",
-                            modifier = Modifier.padding(horizontal = 12.dp),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        HorizontalDivider(modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.outlineVariant)
-                    }
-
-                    Spacer(modifier = Modifier.height(20.dp))
-
-                    // Same style as the Google button so the three options read as one set
-                    OutlinedButton(
-                        onClick = { showLocalOnlyDialog = true },
-                        modifier = Modifier.fillMaxWidth().height(56.dp),
-                        shape = RoundedCornerShape(12.dp),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-                        colors = ButtonDefaults.outlinedButtonColors(
-                            containerColor = MaterialTheme.colorScheme.surface
-                        )
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.PhoneAndroid,
-                            contentDescription = null,
-                            tint = FinTrackGreen,
-                            modifier = Modifier.size(24.dp)
-                        )
-                        Spacer(modifier = Modifier.width(12.dp))
-                        Text(
-                            "Continue without an account",
-                            fontSize = 18.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                    }
-
-                    Spacer(modifier = Modifier.height(8.dp))
-
-                    Text(
-                        "Your data stays on this phone. You can create an account later.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.fillMaxWidth()
+                    ContinueWithoutAccountOption(
+                        onConfirm = { viewModel.continueWithoutAccount() },
+                        enabled = !state.isLoading
                     )
                 }
             }
@@ -362,22 +304,15 @@ fun LoginScreen(
             Spacer(modifier = Modifier.height(32.dp))
 
             // Create Account Link
-            Row {
+            Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    "New to FinTrack? ",
+                    "New to FinTrack?",
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                ClickableText(
-                    text = AnnotatedString("Create an account"),
-                    onClick = { onNavigateToRegister() },
-                    style = TextStyle(
-                        color = FinTrackGreen,
-                        fontWeight = FontWeight.Bold,
-                        textDecoration = TextDecoration.Underline,
-                        fontSize = 16.sp
-                    ),
-                )
+                TextButton(onClick = onNavigateToRegister) {
+                    Text("Create an account", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                }
             }
         }
     }

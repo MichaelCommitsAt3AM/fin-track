@@ -24,7 +24,7 @@ The **Status** column records what this branch did about each finding.
 | H2 | High | Security | KEK hard-coded in the APK, so cloud "encryption" can be reversed by anyone with the APK | Open (needs a design decision) |
 | H3 | High | Sync | Soft deletes never reach other devices (`updatedAt` not bumped); deleting a never-uploaded item fails forever | **Fixed** |
 | H4 | High | Correctness | Planned (future-dated) transactions leak into date-range totals (budgets, budget alerts) | **Fixed** |
-| H5 | High | Sync | Recurring transactions: Firestore doc id ≠ Room id, so deletes resurrect and sync duplicates rows | Open |
+| H5 | High | Sync | Recurring transactions: Firestore doc id ≠ Room id, so deletes resurrect and sync duplicates rows | Partly fixed (pull no longer duplicates rules; see UI_AUDIT.md B3) |
 | H6 | High | Correctness | M-Pesa parser: wrong merchant names and account numbers (3 failing tests) | **Fixed** |
 | H7 | High | Correctness | Decryption failure becomes `"[Error: Decryption Failed]"` / `0.0`, gets stored as synced data and re-uploaded | Open |
 | H8 | High | Sync | Manual sync calls a blocking Room query on Main, so the push silently never runs | **Fixed** |

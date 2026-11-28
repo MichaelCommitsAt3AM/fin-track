@@ -1,5 +1,6 @@
 package com.fintrack.app.presentation.goals.saving
 
+import com.fintrack.app.core.ui.components.AppSheet
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -30,7 +31,6 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import kotlinx.coroutines.launch
 import com.fintrack.app.core.ui.components.CustomDatePickerDialog
-import com.fintrack.app.presentation.ui.theme.FinTrackGreen
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import com.fintrack.app.presentation.goals.saving.SavingViewModel
 import kotlinx.coroutines.CoroutineScope
@@ -59,7 +59,7 @@ fun AddSavingScreen(
     // Icon Selection Dialog
     var showIconPicker by remember { mutableStateOf(false) }
 
-    val activeColor = FinTrackGreen
+    val activeColor = MaterialTheme.colorScheme.primary
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -298,7 +298,7 @@ fun SavingAmountField(
             textAlign = TextAlign.Center
         ),
         keyboardOptions = KeyboardOptions(
-            keyboardType = KeyboardType.Number
+            keyboardType = KeyboardType.Decimal
         ),
         singleLine = true,
         colors = TextFieldDefaults.colors(
@@ -356,7 +356,7 @@ fun SavingFormSection(
                         }
                     },
                     placeholder = "0.00",
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     trailingLabel = "$"
                 )
             }
@@ -518,10 +518,7 @@ fun IconPickerDialog(
         Icons.Default.ShoppingBag to "Shopping"
     )
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Choose Icon", fontWeight = FontWeight.Bold) },
-        text = {
+    AppSheet(onDismiss = onDismiss, title = "Choose an icon") {
             Column(
                 modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -564,11 +561,6 @@ fun IconPickerDialog(
                     }
                 }
             }
-        },
-        confirmButton = {
-            TextButton(onClick = onDismiss) {
-                Text("Cancel", color = activeColor)
-            }
-        }
-    )
+        
+    }
 }

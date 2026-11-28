@@ -1,5 +1,9 @@
 package com.fintrack.app.presentation.settings.payment_methods
 
+import com.fintrack.app.core.ui.components.AppOptionsSheet
+import com.fintrack.app.core.ui.components.SheetOption
+import com.fintrack.app.core.ui.components.AppConfirmSheet
+import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -143,47 +147,12 @@ fun PaymentMethodsScreen(
 
     // Delete Confirmation Dialog
     if (showDeleteDialog && deletingPaymentMethod != null) {
-        AlertDialog(
-            onDismissRequest = { viewModel.onDismissDeleteDialog() },
-            title = {
-                Text(
-                    text = "Delete Payment Method?",
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold
-                )
-            },
-            text = {
-                Text(
-                    text = "Are you sure you want to delete '${deletingPaymentMethod?.name}'? This action cannot be undone.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            },
-            confirmButton = {
-                Button(
-                    onClick = { viewModel.onConfirmDelete() },
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.error
-                    ),
-                    shape = RoundedCornerShape(8.dp)
-                ) {
-                    Text("Delete", fontWeight = FontWeight.SemiBold)
-                }
-            },
-            dismissButton = {
-                TextButton(
-                    onClick = { viewModel.onDismissDeleteDialog() },
-                    shape = RoundedCornerShape(8.dp)
-                ) {
-                    Text(
-                        text = "Cancel",
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                }
-            },
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-            shape = RoundedCornerShape(16.dp)
+        AppConfirmSheet(
+            title = "Delete this payment method?",
+            message = "\"${deletingPaymentMethod?.name}\" will be removed from your list. This can't be undone.",
+            confirmLabel = "Delete",
+            onConfirm = { viewModel.onConfirmDelete() },
+            onDismiss = { viewModel.onDismissDeleteDialog() }
         )
     }
 }
@@ -264,71 +233,18 @@ fun PaymentMethodRow(
                 )
             }
 
-            DropdownMenu(
-                expanded = expanded,
-                onDismissRequest = { expanded = false },
-                shape = RoundedCornerShape(12.dp),
-                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
-            ) {
-                DropdownMenuItem(
-                    text = {
-                        Text(
-                            text = "Edit",
-                            fontWeight = FontWeight.Medium
-                        )
-                    },
-                    onClick = {
-                        expanded = false
-                        onEditClick()
-                    },
-                    leadingIcon = {
-                        Icon(
-                            imageVector = Icons.Default.Edit,
-                            contentDescription = null
-                        )
-                    }
-                )
-                
-                if (!paymentMethod.isDefault) {
-                    DropdownMenuItem(
-                        text = {
-                            Text(
-                                text = "Set as Default",
-                                fontWeight = FontWeight.Medium
-                            )
-                        },
-                        onClick = {
-                            expanded = false
-                            onSetDefaultClick()
-                        },
-                        leadingIcon = {
-                            Icon(
-                                imageVector = Icons.Default.Star,
-                                contentDescription = null
-                            )
+            if (expanded) {
+                AppOptionsSheet(
+                    title = paymentMethod.name,
+                    subtitle = if (paymentMethod.isDefault) "Default payment method" else null,
+                    options = buildList {
+                        add(SheetOption("Edit", Icons.Default.Edit, "Change the name, icon or colour") { onEditClick() })
+                        if (!paymentMethod.isDefault) {
+                            add(SheetOption("Set as default", Icons.Default.Star, "Pre-selected when you add a transaction") { onSetDefaultClick() })
                         }
-                    )
-                }
-                
-                DropdownMenuItem(
-                    text = {
-                        Text(
-                            text = "Delete",
-                            color = MaterialTheme.colorScheme.error,
-                            fontWeight = FontWeight.Medium
-                        )
+                        add(SheetOption("Delete", Icons.Outlined.DeleteOutline, danger = true) { onDeleteClick() })
                     },
-                    onClick = {
-                        expanded = false
-                        onDeleteClick()
-                    },
-                    leadingIcon = {
-                        Icon(
-                            imageVector = Icons.Default.Delete,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.error
-                        )
-                    }
+                    onDismiss = { expanded = false }
                 )
             }
         }

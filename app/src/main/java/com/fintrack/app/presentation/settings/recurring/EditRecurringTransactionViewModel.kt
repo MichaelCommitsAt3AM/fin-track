@@ -87,7 +87,7 @@ class EditRecurringTransactionViewModel @Inject constructor(
                     _uiState.value = _uiState.value.copy(
                         transactionType = transaction.type,
                         selectedCategory = transaction.category,
-                        amount = transaction.amount.toString(),
+                        amount = com.fintrack.app.core.util.amountForInput(transaction.amount),
                         description = transaction.notes ?: "",
                         startDate = transaction.startDate,
                         frequency = transaction.frequency
@@ -107,7 +107,7 @@ class EditRecurringTransactionViewModel @Inject constructor(
                     selectedCategory = null
                 )
             }
-            is EditRecurringTransactionUiEvent.OnAmountChange -> _uiState.value = _uiState.value.copy(amount = event.amount)
+            is EditRecurringTransactionUiEvent.OnAmountChange -> _uiState.value = _uiState.value.copy(amount = com.fintrack.app.core.util.sanitizeAmountInput(event.amount))
             is EditRecurringTransactionUiEvent.OnDescriptionChange -> _uiState.value = _uiState.value.copy(description = event.description)
             is EditRecurringTransactionUiEvent.OnCategoryChange -> _uiState.value = _uiState.value.copy(selectedCategory = event.category)
             is EditRecurringTransactionUiEvent.OnDateChange -> _uiState.value = _uiState.value.copy(startDate = event.date)
@@ -117,6 +117,7 @@ class EditRecurringTransactionViewModel @Inject constructor(
     }
 
     private fun saveTransaction() {
+        if (_uiState.value.isLoading) return
         val state = _uiState.value
         val amountDouble = state.amount.toDoubleOrNull()
         val userId = profileManager.profileId() // ADD THIS
@@ -152,7 +153,9 @@ class EditRecurringTransactionViewModel @Inject constructor(
                     category = state.selectedCategory,
                     startDate = state.startDate,
                     frequency = state.frequency,
-                    notes = state.description.ifBlank { null }
+                    notes = state.description.ifBlank { null },
+                    // Keep the progress, or editing would re-add past occurrences
+                    lastGeneratedDate = originalTransaction?.lastGeneratedDate ?: System.currentTimeMillis()
                 )
                 transactionRepository.insertRecurringTransaction(updatedTransaction)
 

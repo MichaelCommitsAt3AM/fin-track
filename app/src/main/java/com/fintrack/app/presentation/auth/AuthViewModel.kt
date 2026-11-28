@@ -503,9 +503,14 @@ class AuthViewModel @Inject constructor(
     }
 
     fun continueWithoutAccount() {
+        // Ignore double taps (createLocalProfile itself is idempotent)
+        if (_uiState.value.isLoading) return
+        _uiState.value = _uiState.value.copy(isLoading = true, error = null)
         viewModelScope.launch {
-            _uiState.value = _uiState.value.copy(isLoading = true, error = null)
             try {
+                // A half-finished sign-up / sign-in (e.g. unverified email) must not linger under
+                // a local-only profile
+                if (repository.getCurrentUser() != null) repository.signOut()
                 val profileId = profileManager.createLocalProfile()
                 val now = System.currentTimeMillis()
                 userRepository.createUser(

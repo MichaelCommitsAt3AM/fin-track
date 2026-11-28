@@ -18,7 +18,8 @@ import com.fintrack.app.core.di.AppFlavorIntegration
 
 data class ProfileSetupUiState(
     val fullName: String = "",
-    val avatarUrl: String = "",
+    /** One of the app's built-in avatars (same set as Manage Profile). */
+    val avatarId: Int = 1,
     val isLoading: Boolean = false,
     val isGoogleSignIn: Boolean = false,
     val selectedCurrency: Currency = Currency.KSH,
@@ -28,6 +29,7 @@ data class ProfileSetupUiState(
 sealed class ProfileSetupUiEvent {
     data class OnFullNameChange(val name: String) : ProfileSetupUiEvent()
     data class OnCurrencyChange(val currency: Currency) : ProfileSetupUiEvent()
+    data class OnAvatarChange(val avatarId: Int) : ProfileSetupUiEvent()
     object OnCompleteSetup : ProfileSetupUiEvent()
     object OnSkip : ProfileSetupUiEvent()
 }
@@ -67,16 +69,12 @@ class ProfileSetupViewModel @Inject constructor(
                     it.providerId == "google.com"
                 }
 
-                // Prefill with Google name or "John Doe"
-                val defaultName = if (isGoogleSignIn) {
-                    currentUser.displayName ?: "John Doe"
-                } else {
-                    "John Doe"
-                }
+                // Prefill with the Google name; otherwise leave it empty (a "John Doe" prefill
+                // got saved as the user's real name when they just tapped through)
+                val defaultName = if (isGoogleSignIn) currentUser.displayName.orEmpty() else ""
 
                 _uiState.value = _uiState.value.copy(
                     fullName = defaultName,
-                    avatarUrl = currentUser.photoUrl?.toString() ?: "",
                     isGoogleSignIn = isGoogleSignIn
                 )
             }
@@ -90,6 +88,9 @@ class ProfileSetupViewModel @Inject constructor(
             }
             is ProfileSetupUiEvent.OnCurrencyChange -> {
                 _uiState.value = _uiState.value.copy(selectedCurrency = event.currency)
+            }
+            is ProfileSetupUiEvent.OnAvatarChange -> {
+                _uiState.value = _uiState.value.copy(avatarId = event.avatarId)
             }
             is ProfileSetupUiEvent.OnCompleteSetup -> completeSetup()
             is ProfileSetupUiEvent.OnSkip -> skipSetup()
@@ -116,7 +117,8 @@ class ProfileSetupViewModel @Inject constructor(
                 if (currentUser != null) {
                     // Update the user's full name
                     val updatedUser = currentUser.copy(
-                        fullName = state.fullName,
+                        fullName = state.fullName.trim(),
+                        avatarId = state.avatarId,
                         updatedAt = System.currentTimeMillis()
                     )
                     userRepository.updateUser(updatedUser)

@@ -1,5 +1,8 @@
 package com.fintrack.app.presentation.goals.budgets
 
+import com.fintrack.app.core.ui.components.AppSelectField
+import com.fintrack.app.core.ui.components.AppSelectSheet
+import com.fintrack.app.core.ui.components.SelectOption
 import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -165,7 +168,7 @@ fun AddBudgetScreen(
                             fontSize = 48.sp,
                             textAlign = TextAlign.Center
                         ),
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         singleLine = true,
                         modifier = Modifier.widthIn(min = 100.dp, max = 250.dp)
                     ) { innerTextField ->
@@ -200,65 +203,21 @@ fun AddBudgetScreen(
 
                 var expanded by remember { mutableStateOf(false) }
 
-                ExposedDropdownMenuBox(
-                    expanded = expanded,
-                    onExpandedChange = { expanded = !expanded }
-                ) {
-                    OutlinedTextField(
-                        value = state.selectedCategory ?: "Select Category",
-                        onValueChange = {},
-                        readOnly = true,
-                        trailingIcon = {
-                            Icon(
-                                imageVector = Icons.Default.ExpandMore,
-                                contentDescription = null
-                            )
-                        },
-                        shape = RoundedCornerShape(12.dp),
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = MaterialTheme.colorScheme.primary,
-                            unfocusedBorderColor = MaterialTheme.colorScheme.outline,
-                            focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow
-                        ),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .menuAnchor()
+                AppSelectField(
+                    value = state.selectedCategory,
+                    placeholder = "Select a category",
+                    onClick = { expanded = true },
+                    contentDescription = "Choose a category"
+                )
+                if (expanded) {
+                    AppSelectSheet(
+                        title = "Choose a category",
+                        options = state.categories.map { SelectOption(it, it) },
+                        selected = state.selectedCategory,
+                        onSelect = { viewModel.onAddBudgetEvent(AddBudgetUiEvent.OnCategoryChange(it)) },
+                        onDismiss = { expanded = false },
+                        emptyText = "No expense categories yet",
                     )
-
-                    ExposedDropdownMenu(
-                        expanded = expanded,
-                        onDismissRequest = { expanded = false },
-                        modifier = Modifier.background(MaterialTheme.colorScheme.surfaceContainerLow)
-                    ) {
-                        if (state.categories.isEmpty()) {
-                            // Show empty state if no expense categories
-                            DropdownMenuItem(
-                                text = {
-                                    Text(
-                                        "No expense categories found",
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                },
-                                onClick = { },
-                                enabled = false
-                            )
-                        } else {
-                            state.categories.forEach { category ->
-                                DropdownMenuItem(
-                                    text = { Text(category) },
-                                    onClick = {
-                                        viewModel.onAddBudgetEvent(
-                                            AddBudgetUiEvent.OnCategoryChange(
-                                                category
-                                            )
-                                        )
-                                        expanded = false
-                                    }
-                                )
-                            }
-                        }
-                    }
                 }
             }
 
@@ -283,7 +242,7 @@ fun AddBudgetScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Text(
-                        text = "${state.currency.symbol} ${"%.2f".format(state.spentAmount)}",
+                        text = "${com.fintrack.app.core.util.formatMoney(state.spentAmount, state.currency.symbol)}",
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         color = if (state.spentAmount > (state.amount.toDoubleOrNull() ?: 0.0)) 

@@ -20,7 +20,8 @@ class DebtCheckWorker @AssistedInject constructor(
     @Assisted workerParams: WorkerParameters,
     private val debtRepository: DebtRepository,
     private val notificationHelper: NotificationHelper,
-    private val profileManager: ProfileManager
+    private val profileManager: ProfileManager,
+    private val localAuthManager: com.fintrack.app.core.data.local.LocalAuthManager
 ) : CoroutineWorker(appContext, workerParams) {
 
     override suspend fun doWork(): Result {
@@ -38,6 +39,7 @@ class DebtCheckWorker @AssistedInject constructor(
         val today = System.currentTimeMillis()
         val prefs = appContext.getSharedPreferences("worker_prefs", Context.MODE_PRIVATE)
 
+        val symbol = localAuthManager.currencyPreference.first().symbol
         debts.forEach { debt ->
             // Only care about debts I OWE
             if (debt.debtType == DebtType.I_OWE && debt.currentBalance > 0) {
@@ -49,7 +51,7 @@ class DebtCheckWorker @AssistedInject constructor(
                     if (!prefs.getBoolean(key, false)) {
                         notificationHelper.showDebtNotification(
                             "Payment Due Reminder",
-                            "📅 '${debt.title}' payment of $${String.format("%,.2f", debt.minimumPayment)} due in $daysUntilDue days"
+                            "📅 '${debt.title}' payment of ${com.fintrack.app.core.util.formatMoney(debt.minimumPayment, symbol)} due in $daysUntilDue days"
                         )
                         prefs.edit().putBoolean(key, true).apply()
                     }

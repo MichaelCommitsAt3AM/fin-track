@@ -481,7 +481,7 @@ class BudgetsViewModel @Inject constructor(
                     val amountString = if (budget.amount % 1.0 == 0.0) {
                         budget.amount.toInt().toString()
                     } else {
-                        budget.amount.toString()
+                        com.fintrack.app.core.util.amountForInput(budget.amount)
                     }
 
                     // Create calendar for the edit date

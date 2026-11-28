@@ -331,13 +331,7 @@ fun SummaryCard(title: String, amount: Double, isIncome: Boolean, currencySymbol
                 )
             }
             Text(
-                text = "${if (isIncome && amount > 0) "+" else ""}$currencySymbol ${
-                    String.format(
-                        Locale.US,
-                        "%,.0f",
-                        amount
-                    )
-                }",
+                text = "${if (isIncome && amount > 0) "+" else ""}${com.fintrack.app.core.util.formatMoney(amount, currencySymbol)}",
                 style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
                 color = if (isIncome) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
             )
@@ -400,7 +394,7 @@ fun SpendingTrendsSection(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         Text(
-                            text = "$currencySymbol ${String.format(Locale.US, "%,.2f", selected?.amount ?: 0.0)}",
+                            text = "${com.fintrack.app.core.util.formatMoney(selected?.amount ?: 0.0, currencySymbol)}",
                             style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
                             color = MaterialTheme.colorScheme.onSurface
                         )
@@ -412,7 +406,7 @@ fun SpendingTrendsSection(
                 }
 
                 Text(
-                    text = "${period.unit.replaceFirstChar { it.uppercase() }}ly average: $currencySymbol ${String.format(Locale.US, "%,.2f", average)}",
+                    text = "${period.unit.replaceFirstChar { it.uppercase() }}ly average: ${com.fintrack.app.core.util.formatMoney(average, currencySymbol)}",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 4.dp)
@@ -809,7 +803,7 @@ fun CategoryProgressItem(category: CategoryReportData, currencySymbol: String, s
             }
 
             Text(
-                text = "$currencySymbol ${String.format(Locale.US, "%,.0f", category.amount)}",
+                text = "${com.fintrack.app.core.util.formatMoney(category.amount, currencySymbol)}",
                 style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
                 color = MaterialTheme.colorScheme.onSurface
             )

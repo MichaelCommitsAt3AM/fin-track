@@ -88,14 +88,6 @@ fun ManageSignInMethodsScreen(
         }
     }
 
-    // Logic for "Edit Email": If user has no password, they must set one first.
-    val onEditEmailClick = {
-        if (!uiState.isEmailPasswordLinked) {
-            navController.navigate(AppRoutes.SetPassword.route)
-        } else {
-            // TODO: Navigate to Edit Email Screen (future implementation)
-        }
-    }
 
     // Logic for "Unlink Google": If user has no password, they must set one first.
     val onUnlinkGoogleClick = {
@@ -170,17 +162,8 @@ fun ManageSignInMethodsScreen(
                         icon = Icons.Default.Email,
                         title = "Email Address",
                         subtitle = uiState.email,
-                        actionButton = {
-                            OutlinedButton(
-                                onClick = { onEditEmailClick() },
-                                shape = RoundedCornerShape(8.dp),
-                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
-                                modifier = Modifier.height(32.dp),
-                                enabled = !uiState.isLoading
-                            ) {
-                                Text("Edit", fontSize = 12.sp)
-                            }
-                        }
+                        // Changing the email isn't supported yet; the old "Edit" button did nothing
+                        actionButton = {}
                     )
 
                     // Show Password item only if it exists (linked)
@@ -192,7 +175,8 @@ fun ManageSignInMethodsScreen(
                             subtitle = "••••••••••••",
                             actionButton = {
                                 OutlinedButton(
-                                    onClick = { /* TODO: Navigate to Change Password */ },
+                                    // Firebase's reset-link flow is the supported way to change it
+                                    onClick = { navController.navigate(AppRoutes.ForgotPassword.route) },
                                     shape = RoundedCornerShape(8.dp),
                                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
                                     modifier = Modifier.height(32.dp),
@@ -265,67 +249,6 @@ fun ManageSignInMethodsScreen(
                             }
                         }
                     )
-
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-
-                    // Apple Item (Placeholder for future)
-                    /*
-                    SignInMethodItem(
-                        icon = Icons.Default.PhoneIphone,
-                        title = "Apple",
-                        subtitle = if (uiState.isAppleLinked) null else "Not connected",
-                        subtitleContent = if (uiState.isAppleLinked) {
-                            {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(
-                                        imageVector = Icons.Default.CheckCircle,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.size(14.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(4.dp))
-                                    Text(
-                                        text = "Connected",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.primary,
-                                        fontWeight = FontWeight.Medium
-                                    )
-                                }
-                            }
-                        } else null,
-                        actionButton = {
-                            if (uiState.isAppleLinked) {
-                                TextButton(
-                                    onClick = { /* TODO: Unlink Apple */ },
-                                    shape = RoundedCornerShape(8.dp),
-                                    colors = ButtonDefaults.textButtonColors(
-                                        contentColor = MaterialTheme.colorScheme.error
-                                    ),
-                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
-                                    modifier = Modifier.height(32.dp),
-                                    enabled = !uiState.isLoading
-                                ) {
-                                    Text("Unlink", fontSize = 12.sp)
-                                }
-                            } else {
-                                Button(
-                                    onClick = { viewModel.linkApple() },
-                                    shape = RoundedCornerShape(8.dp),
-                                    colors = ButtonDefaults.buttonColors(
-                                        containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.1f),
-                                        contentColor = MaterialTheme.colorScheme.primary
-                                    ),
-                                    elevation = ButtonDefaults.buttonElevation(0.dp),
-                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
-                                    modifier = Modifier.height(32.dp),
-                                    enabled = !uiState.isLoading
-                                ) {
-                                    Text("Link", fontSize = 12.sp)
-                                }
-                            }
-                        }
-                    )
-                    */
                 }
 
                 Spacer(modifier = Modifier.height(16.dp))

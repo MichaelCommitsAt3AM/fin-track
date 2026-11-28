@@ -1,5 +1,9 @@
 package com.fintrack.app.presentation.auth
 
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import android.app.Activity
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -8,8 +12,9 @@ import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.ClickableText
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.Lock
@@ -36,7 +41,6 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import com.fintrack.app.core.util.AppLogger
 import com.fintrack.app.BuildConfig
 import com.fintrack.app.R
-import com.fintrack.app.presentation.ui.theme.FinTrackGreen
 import com.google.android.gms.auth.api.signin.GoogleSignIn
 import com.google.android.gms.auth.api.signin.GoogleSignInOptions
 import com.google.android.gms.common.api.ApiException
@@ -50,10 +54,12 @@ fun RegistrationScreen(
     onNavigateToEmailVerification: () -> Unit,
     onNavigateToSetup: () -> Unit,
     onLinkCompleted: () -> Unit = {},
+    onNavigateAfterLocalProfile: () -> Unit = onNavigateToSetup,
     viewModel: AuthViewModel = hiltViewModel()
 ) {
     val state by viewModel.uiState.collectAsState()
     val step by viewModel.registrationStep.collectAsState()
+    val isLinking by viewModel.isLinking.collectAsState()
     val context = LocalContext.current
 
     // Listen for one-time events (navigation, toasts)
@@ -65,6 +71,7 @@ fun RegistrationScreen(
                 is AuthEvent.NavigateToSetup -> onNavigateToSetup()
                 AuthEvent.NavigateToLogin -> onNavigateBackToLogin()
                 AuthEvent.LinkCompleted -> onLinkCompleted()
+                AuthEvent.NavigateAfterLocalProfile -> onNavigateAfterLocalProfile()
                 else -> {}
             }
         }
@@ -84,6 +91,7 @@ fun RegistrationScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = 32.dp),
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally
@@ -98,6 +106,9 @@ fun RegistrationScreen(
                         isLoading = state.isLoading,
                         onEmailChange = { viewModel.onEvent(AuthUiEvent.EmailChanged(it)) },
                         onNext = { viewModel.onEvent(AuthUiEvent.CheckEmail) },
+                        // Linking an existing local profile to an account: already "without an account"
+                        showContinueWithoutAccount = !isLinking,
+                        onContinueWithoutAccount = { viewModel.continueWithoutAccount() },
                         viewModel = viewModel
                     )
                     RegistrationStep.Password -> RegisterPasswordStep(
@@ -115,22 +126,15 @@ fun RegistrationScreen(
             Spacer(modifier = Modifier.height(24.dp))
 
             // Back to login Link
-            Row {
+            Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    "Already have an account? ",
+                    "Already have an account?",
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                ClickableText(
-                    text = AnnotatedString("Log In"),
-                    onClick = { onNavigateBackToLogin() },
-                    style = TextStyle(
-                        color = FinTrackGreen,
-                        fontWeight = FontWeight.Bold,
-                        textDecoration = TextDecoration.Underline,
-                        fontSize = 16.sp
-                    ),
-                )
+                TextButton(onClick = onNavigateBackToLogin) {
+                    Text("Log In", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                }
             }
         }
     }
@@ -142,6 +146,8 @@ fun RegisterEmailStep(
     isLoading: Boolean,
     onEmailChange: (String) -> Unit,
     onNext: () -> Unit,
+    showContinueWithoutAccount: Boolean = false,
+    onContinueWithoutAccount: () -> Unit = {},
     viewModel: AuthViewModel = hiltViewModel()
 ) {
     val context = LocalContext.current
@@ -216,13 +222,15 @@ fun RegisterEmailStep(
             leadingIcon = {
                 Icon(
                     imageVector = Icons.Default.Email,
-                    contentDescription = "Email",
+                    contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Done),
+            keyboardActions = KeyboardActions(onDone = { if (!isLoading) onNext() }),
             shape = RoundedCornerShape(12.dp),
             colors = OutlinedTextFieldDefaults.colors(
-                focusedBorderColor = FinTrackGreen,
+                focusedBorderColor = MaterialTheme.colorScheme.primary,
                 unfocusedBorderColor = MaterialTheme.colorScheme.outline,
                 focusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
                 unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer
@@ -243,7 +251,7 @@ fun RegisterEmailStep(
                     .fillMaxWidth()
                     .height(56.dp),
                 shape = RoundedCornerShape(12.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = FinTrackGreen)
+                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
             ) {
                 Text("Next", fontSize = 18.sp)
             }
@@ -285,6 +293,13 @@ fun RegisterEmailStep(
                 fontSize = 18.sp,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface
+            )
+        }
+
+        if (showContinueWithoutAccount) {
+            ContinueWithoutAccountOption(
+                onConfirm = onContinueWithoutAccount,
+                enabled = !isLoading
             )
         }
     }
@@ -351,20 +366,21 @@ fun RegisterPasswordStep(
             leadingIcon = {
                 Icon(
                     imageVector = Icons.Default.Lock,
-                    contentDescription = "Password",
+                    contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             },
             trailingIcon = {
                 val icon = if (passwordVisible) Icons.Default.Visibility else Icons.Default.VisibilityOff
                 IconButton(onClick = { passwordVisible = !passwordVisible }) {
-                    Icon(imageVector = icon, contentDescription = "Toggle password visibility")
+                    Icon(imageVector = icon, contentDescription = if (passwordVisible) "Hide password" else "Show password")
                 }
             },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Next),
             visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
             shape = RoundedCornerShape(12.dp),
             colors = OutlinedTextFieldDefaults.colors(
-                focusedBorderColor = FinTrackGreen,
+                focusedBorderColor = MaterialTheme.colorScheme.primary,
                 unfocusedBorderColor = MaterialTheme.colorScheme.outline,
                 focusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
                 unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer
@@ -407,20 +423,24 @@ fun RegisterPasswordStep(
             leadingIcon = {
                 Icon(
                     imageVector = Icons.Default.Lock,
-                    contentDescription = "Password",
+                    contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             },
             trailingIcon = {
                 val icon = if (confirmPasswordVisible) Icons.Default.Visibility else Icons.Default.VisibilityOff
                 IconButton(onClick = { confirmPasswordVisible = !confirmPasswordVisible }) {
-                    Icon(imageVector = icon, contentDescription = "Toggle password visibility")
+                    Icon(imageVector = icon, contentDescription = if (confirmPasswordVisible) "Hide password" else "Show password")
                 }
             },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
+            keyboardActions = KeyboardActions(onDone = {
+                if (!isLoading && isPasswordValid && isConfirmPasswordValid && doPasswordsMatch) onCreateAccount()
+            }),
             visualTransformation = if (confirmPasswordVisible) VisualTransformation.None else PasswordVisualTransformation(),
             shape = RoundedCornerShape(12.dp),
             colors = OutlinedTextFieldDefaults.colors(
-                focusedBorderColor = FinTrackGreen,
+                focusedBorderColor = MaterialTheme.colorScheme.primary,
                 unfocusedBorderColor = MaterialTheme.colorScheme.outline,
                 focusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
                 unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer
@@ -466,7 +486,7 @@ fun RegisterPasswordStep(
                     .fillMaxWidth()
                     .height(56.dp),
                 shape = RoundedCornerShape(12.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = FinTrackGreen)
+                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
             ) {
                 Text("Create Account", fontSize = 18.sp, fontWeight = FontWeight.Bold)
             }

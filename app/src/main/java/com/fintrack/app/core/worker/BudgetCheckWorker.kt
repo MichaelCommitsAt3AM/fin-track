@@ -19,7 +19,8 @@ class BudgetCheckWorker @AssistedInject constructor(
     @Assisted workerParams: WorkerParameters,
     private val budgetRepository: BudgetRepository,
     private val transactionRepository: TransactionRepository,
-    private val notificationHelper: NotificationHelper
+    private val notificationHelper: NotificationHelper,
+    private val localAuthManager: com.fintrack.app.core.data.local.LocalAuthManager
 ) : CoroutineWorker(appContext, workerParams) {
 
     override suspend fun doWork(): Result {
@@ -55,6 +56,7 @@ class BudgetCheckWorker @AssistedInject constructor(
         // Get all budgets for current month
         val budgets = budgetRepository.getAllBudgetsForMonth(month, year).first()
         if (budgets.isEmpty()) return
+        val symbol = localAuthManager.currencyPreference.first().symbol
 
         // Get all transactions for current month
         val transactions = transactionRepository.getTransactionsByDateRange(startDate, endDate).first()
@@ -79,26 +81,26 @@ class BudgetCheckWorker @AssistedInject constructor(
                     percentage >= 1.0 -> {
                         notificationHelper.showBudgetNotification(
                             "Budget Exceeded: ${budget.categoryName}",
-                            "🔴 You've spent $${String.format("%,.0f", spent)} of $${String.format("%,.0f", budget.amount)}"
+                            "🔴 You've spent ${com.fintrack.app.core.util.formatMoney(spent, symbol)} of ${com.fintrack.app.core.util.formatMoney(budget.amount, symbol)}"
                         )
                     }
                     percentage >= 0.9 -> {
                         notificationHelper.showBudgetNotification(
                             "Budget Alert: ${budget.categoryName}",
-                            "⚠️ You've reached 90% of your budget ($${String.format("%,.0f", spent)})"
+                            "⚠️ You've used 90% of your budget (${com.fintrack.app.core.util.formatMoney(spent, symbol)} of ${com.fintrack.app.core.util.formatMoney(budget.amount, symbol)})"
                         )
                     }
                     percentage >= 0.8 -> {
                         notificationHelper.showBudgetNotification(
                             "Budget Alert: ${budget.categoryName}",
-                            "⚠️ You've reached 80% of your budget ($${String.format("%,.0f", spent)})"
+                            "⚠️ You've used 80% of your budget (${com.fintrack.app.core.util.formatMoney(spent, symbol)} of ${com.fintrack.app.core.util.formatMoney(budget.amount, symbol)})"
                         )
                     }
                      percentage >= 0.7 -> {
                         // Optional: maybe too spammy? Implementing as requested though.
                          notificationHelper.showBudgetNotification(
                             "Budget Alert: ${budget.categoryName}",
-                             "⚠️ You've reached 70% of your budget ($${String.format("%,.0f", spent)})"
+                             "⚠️ You've used 70% of your budget (${com.fintrack.app.core.util.formatMoney(spent, symbol)} of ${com.fintrack.app.core.util.formatMoney(budget.amount, symbol)})"
                         )
                     }
                 }

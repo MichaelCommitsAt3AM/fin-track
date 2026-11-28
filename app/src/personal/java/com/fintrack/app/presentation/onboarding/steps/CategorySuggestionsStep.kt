@@ -24,7 +24,6 @@ import androidx.compose.ui.unit.dp
 import com.fintrack.app.core.domain.model.CategorySuggestion
 import com.fintrack.app.presentation.onboarding.MpesaOnboardingViewModel
 import com.fintrack.app.presentation.settings.getIconByName
-import com.fintrack.app.presentation.ui.theme.FinTrackGreen
 
 import androidx.compose.runtime.LaunchedEffect
 
@@ -49,7 +48,7 @@ fun CategorySuggestionsStep(
                 onClick = { viewModel.acceptCategorySuggestions() },
                 enabled = suggestions.isNotEmpty(),
                 shape = RoundedCornerShape(12.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = FinTrackGreen),
+                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
                 modifier = Modifier.fillMaxWidth().height(52.dp)
             ) {
                 Icon(Icons.Default.Check, null, modifier = Modifier.size(18.dp))
@@ -188,7 +187,7 @@ fun CategorySuggestionCard(suggestion: CategorySuggestion) {
             Icon(
                 imageVector = Icons.Default.Check,
                 contentDescription = "Selected",
-                tint = FinTrackGreen,
+                tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(24.dp)
             )
         }

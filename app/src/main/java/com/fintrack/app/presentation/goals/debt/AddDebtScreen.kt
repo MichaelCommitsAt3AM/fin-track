@@ -36,7 +36,6 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import kotlinx.coroutines.launch
 import com.fintrack.app.core.ui.components.CustomDatePickerDialog
 import com.fintrack.app.presentation.goals.debt.DebtViewModel
-import com.fintrack.app.presentation.ui.theme.FinTrackGreen
 import com.fintrack.app.presentation.ui.theme.SpendingBills
 import kotlinx.coroutines.CoroutineScope
 import java.text.SimpleDateFormat
@@ -66,7 +65,7 @@ fun AddDebtScreen(
     var showDatePicker by remember { mutableStateOf(false) }
     var selectedDateMillis by remember { mutableStateOf<Long?>(null) }
 
-    val activeColor = if (debtType == DebtType.I_OWE) SpendingBills else FinTrackGreen
+    val activeColor = if (debtType == DebtType.I_OWE) SpendingBills else MaterialTheme.colorScheme.primary
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -249,7 +248,7 @@ fun AmountField(
             textAlign = TextAlign.Center
         ),
         keyboardOptions = KeyboardOptions(
-            keyboardType = KeyboardType.Number
+            keyboardType = KeyboardType.Decimal
         ),
         singleLine = true,
         colors = TextFieldDefaults.colors(
@@ -327,7 +326,7 @@ fun FormSection(
                     onValueChange = onInterestChange,
                     placeholder = "0",
                     trailingLabel = "%",
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
                 )
             }
         }

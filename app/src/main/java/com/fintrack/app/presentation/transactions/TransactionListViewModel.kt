@@ -1,5 +1,7 @@
 package com.fintrack.app.presentation.transactions
 
+import androidx.compose.material3.MaterialTheme
+
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.lifecycle.ViewModel
@@ -16,7 +18,6 @@ import com.fintrack.app.core.domain.repository.TransactionRepository
 import com.fintrack.app.core.domain.util.SpendingPeriods
 import com.fintrack.app.core.domain.util.WeeklySpendingSummary
 import com.fintrack.app.presentation.settings.getIconByName
-import com.fintrack.app.presentation.ui.theme.FinTrackGreen
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -198,7 +199,7 @@ class TransactionListViewModel @Inject constructor(
 
             TransactionItemData(
                 id = transaction.id,
-                title = transaction.notes ?: transaction.category,
+                title = com.fintrack.app.core.util.displayNotes(transaction.notes) ?: transaction.category,
                 category = transaction.category,
                 amount = displayAmount,
                 icon = icon,
@@ -250,7 +251,7 @@ class TransactionListViewModel @Inject constructor(
 
             TransactionItemData(
                 id = transaction.id,
-                title = transaction.notes ?: transaction.category,
+                title = com.fintrack.app.core.util.displayNotes(transaction.notes) ?: transaction.category,
                 category = transaction.category,
                 amount = displayAmount,
                 icon = icon,

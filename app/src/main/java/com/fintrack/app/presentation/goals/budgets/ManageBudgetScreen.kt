@@ -1,5 +1,9 @@
 package com.fintrack.app.presentation.goals.budgets
 
+import com.fintrack.app.core.ui.components.AppOptionsSheet
+import com.fintrack.app.core.ui.components.SheetOption
+import com.fintrack.app.core.ui.components.AppConfirmSheet
+import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
@@ -83,31 +87,14 @@ fun ManageBudgetScreen(
                         IconButton(onClick = { showMenu = true }) {
                             Icon(Icons.Default.MoreVert, contentDescription = "More")
                         }
-                        DropdownMenu(
-                            expanded = showMenu,
-                            onDismissRequest = { showMenu = false }
-                        ) {
-                            DropdownMenuItem(
-                                text = { Text("Edit Budget") },
-                                onClick = {
-                                    showMenu = false
-                                    onEdit()
-                                },
-                                leadingIcon = { Icon(Icons.Default.Edit, contentDescription = null) }
-                            )
-                            DropdownMenuItem(
-                                text = { Text("Delete Budget", color = MaterialTheme.colorScheme.error) },
-                                onClick = {
-                                    showMenu = false
-                                    showDeleteDialog = true
-                                },
-                                leadingIcon = { 
-                                    Icon(
-                                        Icons.Default.Delete, 
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.error
-                                    ) 
-                                }
+                        if (showMenu) {
+                            AppOptionsSheet(
+                                title = "Budget options",
+                                options = listOf(
+                                SheetOption("Edit budget", Icons.Default.Edit, "Change the amount or category") { onEdit() },
+                                SheetOption("Delete budget", Icons.Outlined.DeleteOutline, danger = true) { showDeleteDialog = true }
+                                ),
+                                onDismiss = { showMenu = false }
                             )
                         }
                     }
@@ -182,38 +169,12 @@ fun ManageBudgetScreen(
 
     // Delete Confirmation Dialog
     if (showDeleteDialog) {
-        AlertDialog(
-            onDismissRequest = { showDeleteDialog = false },
-            icon = { 
-                Icon(
-                    Icons.Default.Warning, 
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.error
-                ) 
-            },
-            title = { Text("Delete Budget?") },
-            text = { 
-                Text("Are you sure you want to delete the budget for \"$categoryName\"? This action cannot be undone.") 
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        viewModel.deleteBudget(categoryName, month, year)
-                        showDeleteDialog = false
-                        onNavigateBack()
-                    },
-                    colors = ButtonDefaults.textButtonColors(
-                        contentColor = MaterialTheme.colorScheme.error
-                    )
-                ) {
-                    Text("Delete")
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showDeleteDialog = false }) {
-                    Text("Cancel")
-                }
-            }
+        AppConfirmSheet(
+            title = "Delete this budget?",
+            message = "The $categoryName budget will be removed. Your transactions stay as they are. This can't be undone.",
+            confirmLabel = "Delete",
+            onConfirm = { viewModel.deleteBudget(categoryName, month, year); onNavigateBack() },
+            onDismiss = { showDeleteDialog = false }
         )
     }
 }
@@ -256,10 +217,12 @@ fun BudgetProgressHero(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier.size(200.dp)
             ) {
-                // Background circle
+                // Background circle (theme colours resolved here: Canvas draw blocks aren't composable)
+                val ringTrackColor = MaterialTheme.colorScheme.outlineVariant
+                val ringProgressColor = MaterialTheme.colorScheme.primary
                 Canvas(modifier = Modifier.fillMaxSize()) {
                     drawCircle(
-                        color = Color.LightGray.copy(alpha = 0.2f),
+                        color = ringTrackColor,
                         style = Stroke(width = 20.dp.toPx(), cap = StrokeCap.Round)
                     )
                 }
@@ -302,13 +265,13 @@ fun BudgetProgressHero(
 
             // Amount display
             Text(
-                text = "${currency.symbol}${String.format("%,.2f", budget.spent)}",
+                text = "${com.fintrack.app.core.util.formatMoney(budget.spent, currency.symbol)}",
                 fontSize = 36.sp,
                 fontWeight = FontWeight.Bold,
                 color = if (isOverBudget) GoalDanger else getCategoryColor(budget.budget.categoryName)
             )
             Text(
-                text = "of ${currency.symbol}${String.format("%,.2f", budget.budget.amount)}",
+                text = "of ${com.fintrack.app.core.util.formatMoney(budget.budget.amount, currency.symbol)}",
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -316,7 +279,7 @@ fun BudgetProgressHero(
             if (isOverBudget) {
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
-                    text = "Over by ${currency.symbol}${String.format("%,.2f", budget.spent - budget.budget.amount)}",
+                    text = "Over by ${com.fintrack.app.core.util.formatMoney(budget.spent - budget.budget.amount, currency.symbol)}",
                     style = MaterialTheme.typography.bodyMedium,
                     color = GoalDanger,
                     fontWeight = FontWeight.SemiBold
@@ -351,7 +314,7 @@ fun BudgetQuickStatsRow(
             modifier = Modifier.weight(1f),
             icon = Icons.Default.TrendingDown,
             label = "Remaining",
-            value = "${currency.symbol}${String.format("%,.0f", remaining)}",
+            value = "${com.fintrack.app.core.util.formatMoney(remaining, currency.symbol)}",
             color = GoalGreen
         )
         StatCard(
@@ -408,7 +371,7 @@ fun BudgetTransactionItem(
                 }
                 Column {
                     Text(
-                        text = transaction.notes ?: "No description",
+                        text = com.fintrack.app.core.util.displayNotes(transaction.notes) ?: transaction.category,
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.onSurface
                     )
@@ -420,7 +383,7 @@ fun BudgetTransactionItem(
                 }
             }
             Text(
-                text = "-${currency.symbol}${String.format("%.2f", transaction.amount)}",
+                text = "-${com.fintrack.app.core.util.formatMoney(transaction.amount, currency.symbol)}",
                 fontWeight = FontWeight.Bold,
                 color = GoalDanger,
                 style = MaterialTheme.typography.bodyLarge

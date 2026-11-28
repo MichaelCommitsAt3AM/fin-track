@@ -1,5 +1,8 @@
 package com.fintrack.app.presentation.settings.recurring
 
+import com.fintrack.app.core.ui.components.AppOptionsSheet
+import com.fintrack.app.core.ui.components.SheetOption
+import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -34,6 +37,30 @@ fun RecurringTransactionsScreen(
     viewModel: RecurringTransactionsViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val currency by viewModel.currencyPreference.collectAsStateWithLifecycle()
+    var pendingDelete by remember { mutableStateOf<RecurringTransaction?>(null) }
+
+    pendingDelete?.let { toDelete ->
+        com.fintrack.app.core.ui.components.AppActionSheet(
+            title = "Delete recurring transaction?",
+            icon = Icons.Default.Delete,
+            heading = toDelete.category,
+            message = "It won't repeat any more. Transactions already added stay in your history.",
+            tone = com.fintrack.app.core.ui.components.SheetTone.DANGER,
+            onDismiss = { pendingDelete = null },
+            actions = listOf(
+                com.fintrack.app.core.ui.components.SheetAction(
+                    "Cancel", com.fintrack.app.core.ui.components.SheetActionKind.SECONDARY
+                ) { pendingDelete = null },
+                com.fintrack.app.core.ui.components.SheetAction(
+                    "Delete", com.fintrack.app.core.ui.components.SheetActionKind.DANGER
+                ) {
+                    viewModel.deleteRecurringTransaction(toDelete)
+                    pendingDelete = null
+                }
+            )
+        )
+    }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -58,15 +85,15 @@ fun RecurringTransactionsScreen(
                     contentPadding = PaddingValues(16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    items(uiState.recurringTransactions) { transaction ->
+                    items(uiState.recurringTransactions, key = { it.id }) { transaction ->
                         RecurringTransactionItem(
                             transaction = transaction,
+                            currencySymbol = currency.symbol,
                             onEdit = {
-                                onNavigateToEditRecurringTransaction(transaction.category)
+                                // By row ID: passing the category name opened an empty form
+                                onNavigateToEditRecurringTransaction(transaction.id.toString())
                             },
-                            onDelete = {
-                                viewModel.deleteRecurringTransaction(transaction)
-                            }
+                            onDelete = { pendingDelete = transaction }
                         )
                     }
                 }
@@ -104,12 +131,13 @@ fun RecurringTransactionsTopBar(onBackClick: () -> Unit) {
 @Composable
 fun RecurringTransactionItem(
     transaction: RecurringTransaction,
+    currencySymbol: String,
     onEdit: () -> Unit,
     onDelete: () -> Unit
 ) {
     var expanded by remember { mutableStateOf(false) }
     val iconName = getCategoryIcon(transaction.category)
-    val formattedAmount = "Ksh %,.2f".format(transaction.amount)
+    val formattedAmount = com.fintrack.app.core.util.formatMoney(transaction.amount, currencySymbol)
     val frequencyText = formatFrequency(transaction.frequency, transaction.startDate)
 
     Surface(
@@ -187,58 +215,15 @@ fun RecurringTransactionItem(
                     )
                 }
 
-                DropdownMenu(
-                    expanded = expanded,
-                    onDismissRequest = { expanded = false },
-                    modifier = Modifier.background(MaterialTheme.colorScheme.surfaceContainerLow)
-                ) {
-                    // Edit option
-                    DropdownMenuItem(
-                        text = {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(12.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.Edit,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.onSurface
-                                )
-                                Text(
-                                    text = "Edit",
-                                    style = MaterialTheme.typography.bodyMedium
-                                )
-                            }
-                        },
-                        onClick = {
-                            expanded = false
-                            onEdit()
-                        }
-                    )
-
-                    // Delete option
-                    DropdownMenuItem(
-                        text = {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(12.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.Delete,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.error
-                                )
-                                Text(
-                                    text = "Delete",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.error
-                                )
-                            }
-                        },
-                        onClick = {
-                            expanded = false
-                            onDelete()
-                        }
+                if (expanded) {
+                    AppOptionsSheet(
+                        title = transaction.notes?.takeIf { it.isNotBlank() } ?: transaction.category,
+                        subtitle = formattedAmount,
+                        options = listOf(
+                            SheetOption("Edit", Icons.Default.Edit, "Change the amount, category or schedule") { onEdit() },
+                            SheetOption("Delete", Icons.Outlined.DeleteOutline, "Stops future entries; past ones stay", danger = true) { onDelete() }
+                        ),
+                        onDismiss = { expanded = false }
                     )
                 }
             }

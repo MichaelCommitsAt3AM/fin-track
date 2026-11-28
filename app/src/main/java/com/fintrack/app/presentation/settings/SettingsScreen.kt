@@ -58,6 +58,31 @@ fun SettingsScreen(
 
     var showThemeSheet by remember { mutableStateOf(false) }
     var showCurrencySheet by remember { mutableStateOf(false) }
+    var showLogoutConfirm by remember { mutableStateOf(false) }
+    val hasAccount = profileState.mode == com.fintrack.app.core.profile.AccountMode.ACCOUNT
+
+    // Logging out is one tap away from a list of settings: confirm it first
+    if (showLogoutConfirm) {
+        com.fintrack.app.core.ui.components.AppActionSheet(
+            title = "Log out?",
+            icon = Icons.AutoMirrored.Filled.Logout,
+            heading = "Sign out of this phone",
+            message = "You'll need to sign in again to see your data in FinTrack.",
+            tone = com.fintrack.app.core.ui.components.SheetTone.DANGER,
+            onDismiss = { showLogoutConfirm = false },
+            actions = listOf(
+                com.fintrack.app.core.ui.components.SheetAction(
+                    "Cancel", com.fintrack.app.core.ui.components.SheetActionKind.SECONDARY
+                ) { showLogoutConfirm = false },
+                com.fintrack.app.core.ui.components.SheetAction(
+                    "Log Out", com.fintrack.app.core.ui.components.SheetActionKind.DANGER
+                ) {
+                    showLogoutConfirm = false
+                    viewModel.onLogout()
+                }
+            )
+        )
+    }
 
     // Listen for logout event
     LaunchedEffect(key1 = true) {
@@ -119,12 +144,15 @@ fun SettingsScreen(
 
             // Security Section
             SettingsSection(title = "Security") {
-                SettingsItem(
-                    icon = Icons.Default.Lock,
-                    title = "Sign-in Methods",
-                    onClick = onNavigateToSignInMethods
-                )
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                // Phone-only profiles have no account, so no sign-in methods to manage
+                if (hasAccount) {
+                    SettingsItem(
+                        icon = Icons.Default.Lock,
+                        title = "Sign-in Methods",
+                        onClick = onNavigateToSignInMethods
+                    )
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                }
 
                 // Biometric Toggle
                 SettingsItem(
@@ -206,8 +234,8 @@ fun SettingsScreen(
             Spacer(modifier = Modifier.height(32.dp))
 
             // Logout Button (a local-only profile has no account to sign out of)
-            if (profileState.mode == com.fintrack.app.core.profile.AccountMode.ACCOUNT) Button(
-                onClick = { viewModel.onLogout() },
+            if (hasAccount) Button(
+                onClick = { showLogoutConfirm = true },
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(56.dp),

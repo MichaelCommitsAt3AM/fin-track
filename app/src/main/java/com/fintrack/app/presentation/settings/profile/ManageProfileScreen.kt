@@ -1,5 +1,6 @@
 package com.fintrack.app.presentation.settings.profile
 
+import com.fintrack.app.core.ui.components.AppSheet
 import com.fintrack.app.core.ui.components.UserAvatar
 import android.widget.Toast
 import androidx.compose.foundation.Image
@@ -185,22 +186,33 @@ fun ManageProfileScreen(
                     label = "Full Name",
                     value = state.fullName,
                     onValueChange = { viewModel.onEvent(ProfileUiEvent.OnFullNameChange(it)) },
-                    placeholder = "Enter your full name"
+                    placeholder = "Enter your full name",
+                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+                        capitalization = androidx.compose.ui.text.input.KeyboardCapitalization.Words,
+                        imeAction = androidx.compose.ui.text.input.ImeAction.Next
+                    )
                 )
 
-                ProfileTextField(
-                    label = "Email Address",
-                    value = state.email,
-                    onValueChange = { /* Read-only */ },
-                    placeholder = "email@example.com",
-                    enabled = false
-                )
+                // Phone-only profiles have no email: skip the empty, disabled field
+                if (state.email.isNotBlank()) {
+                    ProfileTextField(
+                        label = "Email Address",
+                        value = state.email,
+                        onValueChange = { /* Read-only */ },
+                        placeholder = "",
+                        enabled = false
+                    )
+                }
 
                 ProfileTextField(
                     label = "Phone Number",
                     value = state.phoneNumber,
                     onValueChange = { viewModel.onEvent(ProfileUiEvent.OnPhoneNumberChange(it)) },
-                    placeholder = "Enter your phone number (optional)"
+                    placeholder = "Enter your phone number (optional)",
+                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+                        keyboardType = androidx.compose.ui.text.input.KeyboardType.Phone,
+                        imeAction = androidx.compose.ui.text.input.ImeAction.Done
+                    )
                 )
             }
 
@@ -229,42 +241,23 @@ fun AvatarPickerDialog(
     onAvatarSelected: (Int) -> Unit,
     onDismiss: () -> Unit
 ) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = {
-            Text(
-                text = "Choose Avatar",
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold
-            )
-        },
-        text = {
-            // Container to limit height and ensure grid renders correctly inside Dialog
-            Box(modifier = Modifier.heightIn(max = 350.dp)) {
-                LazyVerticalGrid(
-                    columns = GridCells.Fixed(3),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                    contentPadding = PaddingValues(top = 8.dp, bottom = 8.dp)
-                ) {
-                    items(availableAvatars) { avatarId ->
-                        AvatarItem(
-                            avatarId = avatarId,
-                            isSelected = avatarId == selectedAvatarId,
-                            onClick = { onAvatarSelected(avatarId) }
-                        )
-                    }
-                }
+    AppSheet(onDismiss = onDismiss, title = "Choose an avatar", scrollable = false) {
+        LazyVerticalGrid(
+            columns = GridCells.Fixed(3),
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
+            modifier = Modifier.heightIn(max = 480.dp)
+        ) {
+            items(availableAvatars) { avatarId ->
+                AvatarItem(
+                    avatarId = avatarId,
+                    isSelected = avatarId == selectedAvatarId,
+                    onClick = { onAvatarSelected(avatarId) }
+                )
             }
-        },
-        confirmButton = {
-            TextButton(onClick = onDismiss) {
-                Text("Cancel")
-            }
-        },
-        shape = RoundedCornerShape(20.dp),
-        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
-    )
+        }
+    }
 }
 
 @Composable
@@ -324,7 +317,8 @@ fun ProfileTextField(
     value: String,
     onValueChange: (String) -> Unit,
     placeholder: String,
-    enabled: Boolean = true
+    enabled: Boolean = true,
+    keyboardOptions: androidx.compose.foundation.text.KeyboardOptions = androidx.compose.foundation.text.KeyboardOptions.Default
 ) {
     Column(modifier = Modifier.fillMaxWidth()) {
         Text(
@@ -341,10 +335,12 @@ fun ProfileTextField(
             placeholder = {
                 Text(
                     text = placeholder,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             },
             enabled = enabled,
+            singleLine = true,
+            keyboardOptions = keyboardOptions,
             shape = RoundedCornerShape(12.dp),
             colors = OutlinedTextFieldDefaults.colors(
                 focusedBorderColor = MaterialTheme.colorScheme.primary,

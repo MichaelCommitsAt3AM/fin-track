@@ -339,6 +339,43 @@ class TransactionRepositoryImpl @Inject constructor(
         }
     }
 
+    override suspend fun generateDueRecurringTransactions(now: Long): Int {
+        val userId = getUserId() ?: return 0
+        var added = 0
+        for (entity in recurringTransactionDao.getAllOnce(userId)) {
+            val rule = try { entity.toDomain() } catch (e: IllegalArgumentException) { continue } // bad enum text
+            val after = rule.lastGeneratedDate
+            if (after == null) {
+                // Untracked rule (e.g. just pulled from the cloud, where another phone already
+                // added its past entries): start tracking from now instead of back-filling
+                recurringTransactionDao.setLastGeneratedDate(rule.id, now)
+                continue
+            }
+            val due = com.fintrack.app.core.domain.util.RecurrenceSchedule.dueOccurrences(
+                rule.startDate, rule.frequency, after = after, now = now
+            )
+            for (occurrence in due) {
+                insertTransaction(
+                    Transaction(
+                        id = com.fintrack.app.core.domain.util.RecurrenceSchedule.occurrenceId(rule, occurrence),
+                        userId = userId,
+                        type = rule.type,
+                        amount = rule.amount,
+                        category = rule.category,
+                        date = occurrence,
+                        notes = rule.notes,
+                        paymentMethod = null,
+                        tags = null
+                    )
+                )
+                // Recorded per entry, so a crash part-way never re-adds the ones already done
+                recurringTransactionDao.setLastGeneratedDate(rule.id, occurrence)
+                added++
+            }
+        }
+        return added
+    }
+
     override fun getAllRecurringTransactions(): Flow<List<RecurringTransaction>> {
         val userId = getUserId() ?: return kotlinx.coroutines.flow.flowOf(emptyList())
         return recurringTransactionDao.getAllRecurringTransactions(userId).map { entityList ->
@@ -405,8 +442,13 @@ class TransactionRepositoryImpl @Inject constructor(
                 }
 
                 if (entities.isNotEmpty()) {
-                    Log.d("TransactionRepo", "Inserting ${entities.size} recurring transactions into Room")
-                    entities.forEach { recurringTransactionDao.insert(it) }
+                    // Cloud doc IDs aren't Room row IDs, so every pull used to add the same rules
+                    // again. Skip rules this phone already has (same type, category, frequency, start).
+                    fun RecurringTransactionEntity.contentKey() = "$type|$category|$frequency|$startDate"
+                    val existing = recurringTransactionDao.getAllOnce(userId).map { it.contentKey() }.toMutableSet()
+                    val newOnes = entities.filter { existing.add(it.contentKey()) }
+                    Log.d("TransactionRepo", "Inserting ${newOnes.size} new recurring transactions into Room")
+                    newOnes.forEach { recurringTransactionDao.insert(it) }
                     Log.d("TransactionRepo", "Recurring transactions sync completed")
                 } else {
                     Log.w("TransactionRepo", "No valid recurring transactions to sync")

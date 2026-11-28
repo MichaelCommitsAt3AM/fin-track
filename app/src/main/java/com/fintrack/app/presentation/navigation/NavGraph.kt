@@ -153,6 +153,14 @@ fun NavGraph(
                     if (!navController.popBackStack(AppRoutes.Settings.route, inclusive = false)) {
                         navController.navigate(BottomNavItem.Home.route) { popUpTo(0) }
                     }
+                },
+                onNavigateAfterLocalProfile = {
+                    // Local-only users skip profile setup (name "User", no picture). Clear the
+                    // whole auth stack (Login sits under Register) so Back can't return to it.
+                    val route = if (onboardingIntegration != null && onboardingIntegration.isEnabled) AppRoutes.MpesaOnboarding.route else AppRoutes.Setup.route
+                    navController.navigate(route) {
+                        popUpTo(navController.graph.id) { inclusive = true }
+                    }
                 }
             )
         }
