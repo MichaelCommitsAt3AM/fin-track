@@ -32,7 +32,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
-import com.fintrack.app.presentation.ui.theme.FinTrackGreen
 
 
 private val filterOrder = listOf(
@@ -291,7 +290,7 @@ fun TransactionListSegmentedControl(
     // Determine the color based on selection
     val selectedColor = when (selectedFilter) {
         "Expense" -> MaterialTheme.colorScheme.error
-        else -> FinTrackGreen
+        else -> MaterialTheme.colorScheme.primary
     }
 
     BoxWithConstraints(
@@ -416,8 +415,8 @@ fun TransactionSourceSegmentedControl(
             label = "indicatorOffset"
         )
         
-        // Use FinTrackGreen for all options
-        val indicatorColor = FinTrackGreen
+        // Theme primary for all options
+        val indicatorColor = MaterialTheme.colorScheme.primary
 
         // Sliding Indicator
         Box(
@@ -469,8 +468,8 @@ fun TransactionListItem(
     currencySymbol: String,
     onClick: () -> Unit = {}
 ) {
-    val amountColor = if (item.amount > 0) FinTrackGreen else MaterialTheme.colorScheme.error
-    val amountString = if (item.amount > 0) "+$currencySymbol ${"%.2f".format(item.amount)}" else "-$currencySymbol ${"%.2f".format(kotlin.math.abs(item.amount))}"
+    val amountColor = if (item.amount > 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
+    val amountString = com.fintrack.app.core.util.formatMoney(item.amount, currencySymbol, signed = true)
 
     Row(
         modifier = Modifier
@@ -583,8 +582,8 @@ fun PlannedTransactionItem(
     currencySymbol: String,
     onClick: () -> Unit = {}
 ) {
-    val amountColor = if (transaction.amount > 0) FinTrackGreen else MaterialTheme.colorScheme.error
-    val amountString = if (transaction.amount > 0) "+$currencySymbol ${"%.2f".format(transaction.amount)}" else "-$currencySymbol ${"%.2f".format(kotlin.math.abs(transaction.amount))}"
+    val amountColor = if (transaction.amount > 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
+    val amountString = com.fintrack.app.core.util.formatMoney(transaction.amount, currencySymbol, signed = true)
 
     // Format date for planned transaction
     val dateText = remember(transaction.dateMillis) {

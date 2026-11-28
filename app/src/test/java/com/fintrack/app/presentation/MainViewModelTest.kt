@@ -49,7 +49,11 @@ class MainViewModelTest {
             auth = auth,
             currentUserObserver = mock<CurrentUserObserver>(),
             localAuthManager = localAuthManager,
-            profileManager = profileManager
+            profileManager = profileManager,
+            syncGate = object : com.fintrack.app.core.profile.SyncGate {
+                override fun cloudUidOrNull(): String? = "p"
+                override val canSync = flowOf(true)
+            }
         )
     }
 

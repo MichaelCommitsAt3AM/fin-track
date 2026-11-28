@@ -1,5 +1,9 @@
 package com.fintrack.app.presentation.transactions
 
+import com.fintrack.app.core.ui.components.AppOptionsSheet
+import com.fintrack.app.core.ui.components.SheetOption
+import com.fintrack.app.core.ui.components.AppConfirmSheet
+import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -19,7 +23,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
-import com.fintrack.app.presentation.ui.theme.FinTrackGreen
 import java.text.SimpleDateFormat
 import java.util.*
 
@@ -52,7 +55,7 @@ fun ManageTransactionScreen(
 
     transaction?.let { txn ->
         val isIncome = txn.amount > 0
-        val amountColor = if (isIncome) FinTrackGreen else MaterialTheme.colorScheme.error
+        val amountColor = if (isIncome) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
         val typeText = if (isIncome) "Income" else "Expense"
 
         Scaffold(
@@ -79,31 +82,14 @@ fun ManageTransactionScreen(
                             IconButton(onClick = { showMenu = true }) {
                                 Icon(Icons.Default.MoreVert, contentDescription = "More")
                             }
-                            DropdownMenu(
-                                expanded = showMenu,
-                                onDismissRequest = { showMenu = false }
-                            ) {
-                                DropdownMenuItem(
-                                    text = { Text("Edit Transaction") },
-                                    onClick = {
-                                        showMenu = false
-                                        onEdit()
-                                    },
-                                    leadingIcon = { Icon(Icons.Default.Edit, contentDescription = null) }
-                                )
-                                DropdownMenuItem(
-                                    text = { Text("Delete Transaction", color = MaterialTheme.colorScheme.error) },
-                                    onClick = {
-                                        showMenu = false
-                                        showDeleteDialog = true
-                                    },
-                                    leadingIcon = {
-                                        Icon(
-                                            Icons.Default.Delete,
-                                            contentDescription = null,
-                                            tint = MaterialTheme.colorScheme.error
-                                        )
-                                    }
+                            if (showMenu) {
+                                AppOptionsSheet(
+                                    title = "Transaction options",
+                                    options = listOf(
+                                    SheetOption("Edit transaction", Icons.Default.Edit, "Change the amount, category, date or note") { onEdit() },
+                                    SheetOption("Delete transaction", Icons.Outlined.DeleteOutline, danger = true) { showDeleteDialog = true }
+                                    ),
+                                    onDismiss = { showMenu = false }
                                 )
                             }
                         }
@@ -160,7 +146,7 @@ fun ManageTransactionScreen(
                         Spacer(modifier = Modifier.height(16.dp))
 
                         // Auto-sizing amount text
-                        val amountText = "${if (isIncome) "+" else "-"}${currency.symbol}${String.format("%.2f", kotlin.math.abs(txn.amount))}"
+                        val amountText = "${if (isIncome) "+" else "-"}${com.fintrack.app.core.util.formatMoney(kotlin.math.abs(txn.amount), currency.symbol)}"
                         // Calculate font size based on text length to prevent wrapping
                         val fontSize = when {
                             amountText.length > 15 -> 28.sp
@@ -221,7 +207,7 @@ fun ManageTransactionScreen(
                     DetailInfoCard(
                         icon = Icons.Default.Receipt,
                         label = "Transaction Cost",
-                        value = "${currency.symbol}${String.format("%.2f", txn.transactionCost)}",
+                        value = "${com.fintrack.app.core.util.formatMoney(txn.transactionCost, currency.symbol)}",
                         iconColor = Color(0xFFEF4444)
                     )
                 }
@@ -283,37 +269,12 @@ fun ManageTransactionScreen(
 
         // Delete Confirmation Dialog
         if (showDeleteDialog) {
-            AlertDialog(
-                onDismissRequest = { showDeleteDialog = false },
-                icon = {
-                    Icon(
-                        Icons.Default.Warning,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.error
-                    )
-                },
-                title = { Text("Delete Transaction?") },
-                text = {
-                    Text("Are you sure you want to delete this transaction? This action cannot be undone.")
-                },
-                confirmButton = {
-                    TextButton(
-                        onClick = {
-                            viewModel.deleteTransaction(transactionId)
-                            showDeleteDialog = false
-                        },
-                        colors = ButtonDefaults.textButtonColors(
-                            contentColor = MaterialTheme.colorScheme.error
-                        )
-                    ) {
-                        Text("Delete")
-                    }
-                },
-                dismissButton = {
-                    TextButton(onClick = { showDeleteDialog = false }) {
-                        Text("Cancel")
-                    }
-                }
+            AppConfirmSheet(
+                title = "Delete this transaction?",
+                message = "It will be removed from your history, totals and budgets. This can't be undone.",
+                confirmLabel = "Delete",
+                onConfirm = { viewModel.deleteTransaction(transactionId) },
+                onDismiss = { showDeleteDialog = false }
             )
         }
     } ?: run {

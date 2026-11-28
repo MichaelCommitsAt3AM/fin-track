@@ -140,8 +140,8 @@ class AddTransactionViewModel @Inject constructor(
                     transactionId = transactionId,
                     isEditMode = true,
                     transactionType = transaction.type,
-                    amount = transaction.amount.toString(),
-                    description = transaction.notes ?: "",
+                    amount = com.fintrack.app.core.util.amountForInput(transaction.amount),
+                    description = com.fintrack.app.core.util.displayNotes(transaction.notes) ?: "",
                     selectedCategory = transaction.category,
                     selectedPaymentMethod = transaction.paymentMethod,
                     date = transaction.date,
@@ -163,7 +163,9 @@ class AddTransactionViewModel @Inject constructor(
                     selectedCategory = null
                 )
             }
-            is AddTransactionUiEvent.OnAmountChange -> _uiState.value = _uiState.value.copy(amount = event.amount)
+            is AddTransactionUiEvent.OnAmountChange -> _uiState.value = _uiState.value.copy(
+                amount = com.fintrack.app.core.util.sanitizeAmountInput(event.amount)
+            )
             is AddTransactionUiEvent.OnDescriptionChange -> _uiState.value = _uiState.value.copy(description = event.description)
             is AddTransactionUiEvent.OnCategoryChange -> _uiState.value = _uiState.value.copy(selectedCategory = event.category)
             is AddTransactionUiEvent.OnPaymentMethodChange -> _uiState.value = _uiState.value.copy(selectedPaymentMethod = event.paymentMethod) // NEW
@@ -181,7 +183,14 @@ class AddTransactionViewModel @Inject constructor(
         }
     }
 
+    /** Called once the error has been shown, so the same message can be shown again next time. */
+    fun consumeError() {
+        _uiState.value = _uiState.value.copy(error = null)
+    }
+
     private fun saveTransaction() {
+        // A second tap while saving would insert the transaction twice
+        if (_uiState.value.isLoading) return
         val state = _uiState.value
         val amountDouble = state.amount.toDoubleOrNull()
         val userId = profileManager.profileId() // ADD THIS
@@ -224,6 +233,7 @@ class AddTransactionViewModel @Inject constructor(
         }
 
         viewModelScope.launch {
+          try {
             val transaction = Transaction(
                 id = state.transactionId ?: "", // Use existing ID if editing
                 userId = userId,
@@ -255,13 +265,19 @@ class AddTransactionViewModel @Inject constructor(
                     category = state.selectedCategory,
                     startDate = state.date,
                     frequency = state.recurrenceFrequency,
-                    notes = state.description.ifBlank { null }
+                    notes = state.description.ifBlank { null },
+                    // The first occurrence is the transaction saved just above
+                    lastGeneratedDate = state.date
                 )
                 transactionRepository.insertRecurringTransaction(recurringRule)
             }
 
             _uiState.value = _uiState.value.copy(isLoading = false)
             _eventChannel.send(AddTransactionEvent.NavigateBack)
+          } catch (e: Exception) {
+            // Without this the spinner stayed forever and the user had no idea the save failed
+            _uiState.value = _uiState.value.copy(isLoading = false, error = "Couldn't save the transaction. Please try again.")
+          }
         }
     }
 

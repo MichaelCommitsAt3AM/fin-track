@@ -20,7 +20,8 @@ class GoalCheckWorker @AssistedInject constructor(
     @Assisted workerParams: WorkerParameters,
     private val savingRepository: SavingRepository,
     private val notificationHelper: NotificationHelper,
-    private val profileManager: ProfileManager
+    private val profileManager: ProfileManager,
+    private val localAuthManager: com.fintrack.app.core.data.local.LocalAuthManager
 ) : CoroutineWorker(appContext, workerParams) {
 
     override suspend fun doWork(): Result {
@@ -39,6 +40,7 @@ class GoalCheckWorker @AssistedInject constructor(
         
         val prefs = appContext.getSharedPreferences("worker_prefs", Context.MODE_PRIVATE)
 
+        val symbol = localAuthManager.currencyPreference.first().symbol
         savings.forEach { saving ->
             val daysLeft = TimeUnit.MILLISECONDS.toDays(saving.targetDate - today)
             
@@ -49,7 +51,7 @@ class GoalCheckWorker @AssistedInject constructor(
                     if (!prefs.getBoolean(key, false)) {
                         notificationHelper.showGoalNotification(
                             "Goal Deadline Approaching",
-                            "⏰ $daysLeft days left to reach '${saving.title}'! Need $${String.format("%,.0f", saving.targetAmount - saving.currentAmount)} more."
+                            "⏰ $daysLeft days left to reach '${saving.title}'! Need ${com.fintrack.app.core.util.formatMoney(saving.targetAmount - saving.currentAmount, symbol)} more."
                         )
                         prefs.edit().putBoolean(key, true).apply()
                     }

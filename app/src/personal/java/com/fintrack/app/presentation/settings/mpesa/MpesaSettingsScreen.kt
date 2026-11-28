@@ -1,5 +1,6 @@
 package com.fintrack.app.presentation.settings.mpesa
 
+import com.fintrack.app.core.ui.components.AppConfirmSheet
 import com.fintrack.app.core.domain.model.LookbackPeriod
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -269,49 +270,24 @@ fun MpesaSettingsScreen(
     }
 
     if (showDeleteDialog) {
-        AlertDialog(
-            onDismissRequest = { showDeleteDialog = false },
-            title = { Text("Delete All M-Pesa Data?") },
-            text = { Text("This will permanently delete all parsed M-Pesa transactions from the device. This action cannot be undone.") },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        viewModel.deleteAllData()
-                        showDeleteDialog = false
-                    },
-                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
-                ) {
-                    Text("Delete Forever")
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showDeleteDialog = false }) {
-                    Text("Cancel")
-                }
-            }
+        AppConfirmSheet(
+            title = "Delete all M-Pesa data?",
+            message = "Every imported M-Pesa transaction will be deleted from this phone. Your SMS messages aren't touched, so a rescan can bring them back.",
+            confirmLabel = "Delete all",
+            onConfirm = { viewModel.deleteAllData() },
+            onDismiss = { showDeleteDialog = false }
         )
     }
 
     if (showResetDialog) {
-        AlertDialog(
-            onDismissRequest = { showResetDialog = false },
-            title = { Text("Reset Onboarding?") },
-            text = { Text("This will force the app to show the M-Pesa onboarding flow again on next launch. Data will NOT be deleted.") },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        viewModel.resetOnboarding()
-                        showResetDialog = false
-                    }
-                ) {
-                    Text("Reset")
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showResetDialog = false }) {
-                    Text("Cancel")
-                }
-            }
+        AppConfirmSheet(
+            title = "Reset M-Pesa setup?",
+            message = "The M-Pesa setup steps will show again the next time you open the app. Your data isn't deleted.",
+            confirmLabel = "Reset",
+            onConfirm = { viewModel.resetOnboarding() },
+            onDismiss = { showResetDialog = false },
+            icon = androidx.compose.material.icons.Icons.Default.Refresh,
+            danger = false
         )
     }
 

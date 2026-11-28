@@ -78,7 +78,7 @@ class MonthlyMpesaCostWorker @AssistedInject constructor(
         var message = ""
 
         if (totalCost > 0) {
-            message = "Did you know? You spent KSH ${String.format("%.2f", totalCost)} on M-Pesa fees in $monthName."
+            message = "Did you know? You spent ${com.fintrack.app.core.util.formatMoney(totalCost, "Ksh")} on M-Pesa fees in $monthName."
             
             // 4. Notification UX: Add Trends
             // Compare with the month BEFORE previous

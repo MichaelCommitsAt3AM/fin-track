@@ -8,13 +8,9 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.ClickableText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
@@ -30,14 +26,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import com.fintrack.app.core.util.formatMoney
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
-import com.fintrack.app.presentation.ui.theme.FinTrackGreen
 import com.fintrack.app.presentation.navigation.AppRoutes
 import com.fintrack.app.presentation.navigation.BottomNavItem
 import com.fintrack.app.core.ui.components.SyncStatusOverlay
@@ -56,6 +51,7 @@ fun HomeScreen(
     val currency by viewModel.currencyPreference.collectAsState()
     val weeklySpending by viewModel.weeklySpending.collectAsState()
     val syncStatus by viewModel.syncStatus.collectAsState()
+    val canSync by viewModel.canSync.collectAsState()
 
     // Switch to the Transactions bottom-nav tab (same behaviour as tapping the tab itself)
     val navigateToTransactions: () -> Unit = {
@@ -77,17 +73,13 @@ fun HomeScreen(
             .background(MaterialTheme.colorScheme.background)
     ) {
         // LAYER 1: Main Content
-        PullToRefreshBox(
-            isRefreshing = syncStatus is SyncStatus.Syncing,
-            onRefresh = { viewModel.triggerManualSync() },
-            modifier = Modifier.align(Alignment.TopCenter)
-        ) {
+        val content: @Composable () -> Unit = {
             LazyColumn(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(paddingValues) // Apply Scaffold padding here
                     .padding(horizontal = 20.dp),
-                contentPadding = PaddingValues(bottom = 32.dp)
+                contentPadding = PaddingValues(bottom = 96.dp) // room to scroll the last row clear of the + button
             ) {
                 // REMOVED: SyncStatusBanner from here (item block deleted)
 
@@ -119,10 +111,24 @@ fun HomeScreen(
                     TransactionsSection(
                         transactions = recentTransactions,
                         currencySymbol = currency.symbol,
-                        onViewAllClick = navigateToTransactions
+                        onViewAllClick = navigateToTransactions,
+                        onTransactionClick = { id ->
+                            navController.navigate(AppRoutes.ManageTransaction.createRoute(id))
+                        }
                     )
                 }
             }
+        }
+
+        // Pull-to-refresh syncs with the cloud, so it's only offered when sync is on
+        if (canSync) {
+            PullToRefreshBox(
+                isRefreshing = syncStatus is SyncStatus.Syncing,
+                onRefresh = { viewModel.triggerManualSync() },
+                modifier = Modifier.align(Alignment.TopCenter)
+            ) { content() }
+        } else {
+            Box(modifier = Modifier.align(Alignment.TopCenter)) { content() }
         }
 
         // LAYER 2: Overlay Banner
@@ -155,7 +161,7 @@ fun HomeHeader(
             // Clickable avatar
             UserAvatar(
                 avatarId = user?.avatarId ?: 1,
-                contentDescription = "User Avatar",
+                contentDescription = "Open profile menu",
                 modifier = Modifier
                     .size(48.dp)
                     .clip(CircleShape)
@@ -194,9 +200,9 @@ fun HomeHeader(
 
 @Composable
 fun WeeklySpendingCard(
-    amountSpent: Double = 433.62,
-    lastWeekSpent: Double = 377.06,
-    currencySymbol: String = "Ksh",
+    amountSpent: Double,
+    lastWeekSpent: Double,
+    currencySymbol: String,
     onClick: () -> Unit = {}
 ) {
     val difference = amountSpent - lastWeekSpent
@@ -224,9 +230,11 @@ fun WeeklySpendingCard(
                     .fillMaxWidth()
                     .background(
                         brush = linearGradient(
+                            // Slightly deeper than the original #5B7FFF -> #9B59B6 so white text
+                            // keeps at least 4.5:1 contrast across the whole gradient
                             colors = listOf(
-                                Color(0xFF5B7FFF),
-                                Color(0xFF9B59B6)
+                                Color(0xFF3F5FE0),
+                                Color(0xFF8E44AD)
                             ),
                             start = androidx.compose.ui.geometry.Offset(0f, 0f),
                             end = androidx.compose.ui.geometry.Offset(1000f, 1000f)
@@ -258,7 +266,7 @@ fun WeeklySpendingCard(
                         text = "Weekly Spending",
                         style = MaterialTheme.typography.bodyLarge,
                         fontWeight = FontWeight.Medium,
-                        color = Color(0xFFD8B4FE)
+                        color = Color.White.copy(alpha = 0.9f)
                     )
 
                     Spacer(modifier = Modifier.height(4.dp))
@@ -274,7 +282,7 @@ fun WeeklySpendingCard(
                             color = Color.White
                         )
                         Text(
-                            text = "%,.2f".format(amountSpent),
+                            text = formatMoney(amountSpent, currencySymbol).removePrefix("$currencySymbol "),
                             style = MaterialTheme.typography.displayMedium,
                             fontWeight = FontWeight.Bold,
                             color = Color.White,
@@ -290,15 +298,16 @@ fun WeeklySpendingCard(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "vs. last week ($currencySymbol %,.2f)".format(lastWeekSpent),
+                            text = "vs. last week (${formatMoney(lastWeekSpent, currencySymbol)})",
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.Medium,
-                            color = Color(0xFFD8B4FE)
+                            color = Color.White.copy(alpha = 0.9f)
                         )
 
-                        Surface(
+                        // No % change without a previous week to compare against (it read "0%")
+                        if (lastWeekSpent > 0) Surface(
                             shape = RoundedCornerShape(12.dp),
-                            color = Color.White.copy(alpha = 0.2f)
+                            color = Color.Black.copy(alpha = 0.22f)
                         ) {
                             Row(
                                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
@@ -307,15 +316,16 @@ fun WeeklySpendingCard(
                             ) {
                                 Icon(
                                     imageVector = if (isUp) Icons.Default.ArrowUpward else Icons.Default.ArrowDownward,
-                                    contentDescription = null,
-                                    tint = if (isUp) Color(0xFFFCA5A5) else Color(0xFFA7F3D0),
+                                    contentDescription = if (isUp) "Up" else "Down",
+                                    // White: the pink/mint tints were ~2:1 on the lilac badge
+                                    tint = Color.White,
                                     modifier = Modifier.size(14.dp)
                                 )
                                 Text(
                                     text = "${kotlin.math.abs(percentageChange)}%",
                                     style = MaterialTheme.typography.labelMedium,
-                                    fontWeight = FontWeight.Medium,
-                                    color = if (isUp) Color(0xFFFCA5A5) else Color(0xFFA7F3D0)
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = Color.White
                                 )
                             }
                         }
@@ -360,15 +370,19 @@ fun SpendingSection(
                 }
             }
         } else {
-            LazyVerticalGrid(
-                columns = GridCells.Fixed(2),
-                modifier = Modifier.height(216.dp),
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-                contentPadding = PaddingValues(top = 16.dp)
+            // Plain rows, not a fixed-height lazy grid: nested in the LazyColumn, the grid
+            // clipped its content and needed its own inner scroll
+            Column(
+                modifier = Modifier.padding(top = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                items(categories) { category ->
-                    SpendingItem(category)
+                categories.chunked(2).forEach { rowItems ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                        rowItems.forEach { category ->
+                            Box(modifier = Modifier.weight(1f)) { SpendingItem(category) }
+                        }
+                        if (rowItems.size == 1) Spacer(modifier = Modifier.weight(1f))
+                    }
                 }
             }
         }
@@ -382,37 +396,39 @@ fun SpendingItem(category: SpendingCategoryUiModel) {
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
     ) {
-        Row(
-            modifier = Modifier.padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
+        // Stacked, not icon-beside-text: in a half-width card the side-by-side layout left the
+        // amount ~75dp and cut it to "Ksh 1,…" (worse with a larger system font)
+        Column(modifier = Modifier.padding(16.dp)) {
             Box(
                 modifier = Modifier
-                    .size(48.dp)
+                    .size(40.dp)
                     .clip(CircleShape)
-                    .background(category.color.copy(alpha = 0.1f)),
+                    .background(category.color.copy(alpha = 0.12f)),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = category.icon,
-                    contentDescription = category.name,
-                    tint = category.color
+                    contentDescription = null, // the name is right below it
+                    tint = category.color,
+                    modifier = Modifier.size(22.dp)
                 )
             }
-            Spacer(modifier = Modifier.width(12.dp))
-            Column {
-                Text(
-                    text = category.name,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Text(
-                    text = category.amount,
-                    style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onBackground
-                )
-            }
+            Spacer(modifier = Modifier.height(12.dp))
+            Text(
+                text = category.name,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            // Never ellipsize a money amount: wrap instead so every digit stays visible
+            Text(
+                text = category.amount,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onBackground,
+                maxLines = 2
+            )
         }
     }
 }
@@ -421,32 +437,38 @@ fun SpendingItem(category: SpendingCategoryUiModel) {
 fun TransactionsSection(
     transactions: List<TransactionUiModel>,
     currencySymbol: String,
-    onViewAllClick: (() -> Unit)?
+    onViewAllClick: (() -> Unit)?,
+    onTransactionClick: (String) -> Unit = {}
 ) {
     Column(modifier = Modifier.padding(top = 28.dp)) {
         SectionHeader(
             title = "Recent Transactions",
-            onViewAllClick = onViewAllClick
+            onViewAllClick = onViewAllClick.takeIf { transactions.isNotEmpty() }
         )
         Spacer(modifier = Modifier.height(16.dp))
+        if (transactions.isEmpty()) {
+            Text(
+                text = "No transactions yet. Tap + to add your first one.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(vertical = 24.dp)
+            )
+        }
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             transactions.forEach { transaction ->
-                TransactionItem(transaction, currencySymbol)
+                TransactionItem(transaction, currencySymbol, onClick = { onTransactionClick(transaction.id) })
             }
         }
     }
 }
 
 @Composable
-fun TransactionItem(transaction: TransactionUiModel, currencySymbol: String) {
-    val amountColor = if (transaction.amount > 0) FinTrackGreen else MaterialTheme.colorScheme.error
-    val amountString = if (transaction.amount > 0) {
-        "+$currencySymbol ${"%.2f".format(transaction.amount)}"
-    } else {
-        "-$currencySymbol ${"%.2f".format(kotlin.math.abs(transaction.amount))}"
-    }
+fun TransactionItem(transaction: TransactionUiModel, currencySymbol: String, onClick: () -> Unit = {}) {
+    val amountColor = if (transaction.amount > 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
+    val amountString = formatMoney(transaction.amount, currencySymbol, signed = true)
 
     Card(
+        onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
@@ -464,7 +486,7 @@ fun TransactionItem(transaction: TransactionUiModel, currencySymbol: String) {
             ) {
                 Icon(
                     imageVector = transaction.icon,
-                    contentDescription = transaction.name,
+                    contentDescription = null, // the name is right next to it
                     tint = amountColor
                 )
             }
@@ -474,7 +496,9 @@ fun TransactionItem(transaction: TransactionUiModel, currencySymbol: String) {
                     text = transaction.name,
                     style = MaterialTheme.typography.bodyLarge,
                     fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onBackground
+                    color = MaterialTheme.colorScheme.onBackground,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
                 Text(
                     text = transaction.date,
@@ -506,15 +530,10 @@ fun SectionHeader(title: String, onViewAllClick: (() -> Unit)?) {
             color = MaterialTheme.colorScheme.onBackground
         )
         if (onViewAllClick != null) {
-            ClickableText(
-                text = AnnotatedString("View All"),
-                onClick = { onViewAllClick() },
-                style = TextStyle(
-                    color = MaterialTheme.colorScheme.primary,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Medium
-                )
-            )
+            // A real button: 48dp touch target and announced as a button by TalkBack
+            TextButton(onClick = onViewAllClick) {
+                Text("View All", fontWeight = FontWeight.Medium)
+            }
         }
     }
 }
@@ -545,21 +564,12 @@ fun ProfileDrawerContent(
                 Box {
                     UserAvatar(
                         avatarId = user?.avatarId ?: 1,
-                        contentDescription = "User Avatar Large",
+                        contentDescription = null, // decorative: the name follows
                         modifier = Modifier
                             .size(96.dp)
                             .clip(CircleShape)
                             .border(4.dp, MaterialTheme.colorScheme.primary, CircleShape)
                             .padding(4.dp)
-                    )
-                    // Online indicator
-                    Box(
-                        modifier = Modifier
-                            .size(20.dp)
-                            .align(Alignment.BottomEnd)
-                            .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.primary)
-                            .border(4.dp, MaterialTheme.colorScheme.surface, CircleShape)
                     )
                 }
                 
@@ -572,11 +582,14 @@ fun ProfileDrawerContent(
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 
-                Text(
-                    text = user?.email ?: "user@example.com",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                // Phone-only profiles have no email: show nothing rather than a fake address
+                user?.email?.takeIf { it.isNotBlank() }?.let { email ->
+                    Text(
+                        text = email,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
             }
             
             HorizontalDivider()
@@ -619,9 +632,9 @@ fun DrawerMenuItem(
     ) {
         Icon(
             imageVector = icon,
-            contentDescription = text,
+            contentDescription = null, // the label is read instead
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(28.dp)
+            modifier = Modifier.size(24.dp)
         )
         Spacer(modifier = Modifier.width(20.dp))
         Text(
@@ -632,6 +645,3 @@ fun DrawerMenuItem(
         )
     }
 }
-
-// Helper data class for tuple
-private data class Tuple4<A, B, C, D>(val a: A, val b: B, val c: C, val d: D)

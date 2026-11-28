@@ -1,5 +1,11 @@
 package com.fintrack.app.presentation.goals.saving
 
+import com.fintrack.app.core.ui.components.AppSheet
+import androidx.compose.ui.focus.focusRequester
+import com.fintrack.app.core.ui.components.AppOptionsSheet
+import com.fintrack.app.core.ui.components.SheetOption
+import com.fintrack.app.core.ui.components.AppConfirmSheet
+import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
@@ -31,7 +37,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.fintrack.app.core.domain.model.Currency
-import com.fintrack.app.presentation.ui.theme.FinTrackGreen
 import java.text.SimpleDateFormat
 import java.util.*
 
@@ -187,31 +192,14 @@ fun ManageSavingScreen(
                         IconButton(onClick = { showMenu = true }) {
                             Icon(Icons.Default.MoreVert, contentDescription = "More")
                         }
-                        DropdownMenu(
-                            expanded = showMenu,
-                            onDismissRequest = { showMenu = false }
-                        ) {
-                            DropdownMenuItem(
-                                text = { Text("Edit Goal") },
-                                onClick = {
-                                    showMenu = false
-                                    onEdit()
-                                },
-                                leadingIcon = { Icon(Icons.Default.Edit, contentDescription = null) }
-                            )
-                            DropdownMenuItem(
-                                text = { Text("Delete Goal", color = MaterialTheme.colorScheme.error) },
-                                onClick = {
-                                    showMenu = false
-                                    showDeleteDialog = true
-                                },
-                                leadingIcon = { 
-                                    Icon(
-                                        Icons.Default.Delete, 
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.error
-                                    ) 
-                                }
+                        if (showMenu) {
+                            AppOptionsSheet(
+                                title = "Goal options",
+                                options = listOf(
+                                SheetOption("Edit goal", Icons.Default.Edit, "Change the name, target or deadline") { onEdit() },
+                                SheetOption("Delete goal", Icons.Outlined.DeleteOutline, danger = true) { showDeleteDialog = true }
+                                ),
+                                onDismiss = { showMenu = false }
                             )
                         }
                     }
@@ -308,38 +296,12 @@ fun ManageSavingScreen(
 
     // Delete Confirmation Dialog
     if (showDeleteDialog) {
-        AlertDialog(
-            onDismissRequest = { showDeleteDialog = false },
-            icon = { 
-                Icon(
-                    Icons.Default.Warning, 
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.error
-                ) 
-            },
-            title = { Text("Delete Saving Goal?") },
-            text = { 
-                Text("Are you sure you want to delete \"${displaySaving.title}\"? This action cannot be undone.") 
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        viewModel.deleteSaving(savingId)
-                        showDeleteDialog = false
-                        onNavigateBack()
-                    },
-                    colors = ButtonDefaults.textButtonColors(
-                        contentColor = MaterialTheme.colorScheme.error
-                    )
-                ) {
-                    Text("Delete")
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showDeleteDialog = false }) {
-                    Text("Cancel")
-                }
-            }
+        AppConfirmSheet(
+            title = "Delete this goal?",
+            message = "\"${displaySaving.title}\" and its contributions will be removed. This can't be undone.",
+            confirmLabel = "Delete",
+            onConfirm = { viewModel.deleteSaving(savingId); onNavigateBack() },
+            onDismiss = { showDeleteDialog = false }
         )
     }
 }
@@ -380,10 +342,12 @@ fun SavingProgressHero(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier.size(200.dp)
             ) {
-                // Background circle
+                // Background circle (theme colours resolved here: Canvas draw blocks aren't composable)
+                val ringTrackColor = MaterialTheme.colorScheme.outlineVariant
+                val ringProgressColor = MaterialTheme.colorScheme.primary
                 Canvas(modifier = Modifier.fillMaxSize()) {
                     drawCircle(
-                        color = Color.LightGray.copy(alpha = 0.2f),
+                        color = ringTrackColor,
                         style = Stroke(width = 20.dp.toPx(), cap = StrokeCap.Round)
                     )
                 }
@@ -426,13 +390,13 @@ fun SavingProgressHero(
 
             // Amount display
             Text(
-                text = "${currency.symbol}${String.format("%,.2f", saving.currentAmount)}",
+                text = "${com.fintrack.app.core.util.formatMoney(saving.currentAmount, currency.symbol)}",
                 fontSize = 36.sp,
                 fontWeight = FontWeight.Bold,
                 color = saving.color
             )
             Text(
-                text = "of ${currency.symbol}${String.format("%,.2f", saving.targetAmount)}",
+                text = "of ${com.fintrack.app.core.util.formatMoney(saving.targetAmount, currency.symbol)}",
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -460,7 +424,7 @@ fun QuickStatsRow(saving: SavingGoal, percentage: Float, currency: Currency) {
             modifier = Modifier.weight(1f),
             icon = Icons.Default.TrendingUp,
             label = "Remaining",
-            value = "${currency.symbol}${String.format("%,.0f", remaining)}",
+            value = "${com.fintrack.app.core.util.formatMoney(remaining, currency.symbol)}",
             color = Color(0xFFF59E0B)
         )
     }
@@ -546,13 +510,13 @@ fun ContributionHistoryItem(contribution: UiContribution, currency: Currency) {
                     modifier = Modifier
                         .size(40.dp)
                         .clip(CircleShape)
-                        .background(FinTrackGreen.copy(alpha = 0.1f)),
+                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.1f)),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = Icons.Default.Add,
                         contentDescription = null,
-                        tint = FinTrackGreen,
+                        tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(20.dp)
                     )
                 }
@@ -570,9 +534,9 @@ fun ContributionHistoryItem(contribution: UiContribution, currency: Currency) {
                 }
             }
             Text(
-                text = "+${currency.symbol}${String.format("%.2f", contribution.amount)}",
+                text = "+${com.fintrack.app.core.util.formatMoney(contribution.amount, currency.symbol)}",
                 fontWeight = FontWeight.Bold,
-                color = FinTrackGreen,
+                color = MaterialTheme.colorScheme.primary,
                 style = MaterialTheme.typography.bodyLarge
             )
         }
@@ -619,61 +583,57 @@ fun AddContributionDialog(
     var amount by remember { mutableStateOf("") }
     var note by remember { mutableStateOf("") }
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        icon = { 
-            Icon(
-                Icons.Default.Add, 
-                contentDescription = null,
-                tint = color
-            ) 
-        },
-        title = { Text("Add Contribution") },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                OutlinedTextField(
-                    value = amount,
-                    onValueChange = {
-                        if (it.matches(Regex("""^\d*\.?\d{0,2}$"""))) {
-                            amount = it
-                        }
-                    },
-                    label = { Text("Amount") },
-                    leadingIcon = { Text(currency.symbol, fontWeight = FontWeight.Bold) },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp)
-                )
-                OutlinedTextField(
-                    value = note,
-                    onValueChange = { note = it },
-                    label = { Text("Note (Optional)") },
-                    leadingIcon = { Icon(Icons.Default.Description, contentDescription = null) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp)
-                )
-            }
-        },
-        confirmButton = {
-            Button(
-                onClick = {
-                    val contributionAmount = amount.toDoubleOrNull()
-                    if (contributionAmount != null && contributionAmount > 0) {
-                        onConfirm(contributionAmount, note)
+    val amountFocus = remember { androidx.compose.ui.focus.FocusRequester() }
+    // Open with the keyboard up on the amount field
+    LaunchedEffect(Unit) { amountFocus.requestFocus() }
+    AppSheet(
+        onDismiss = onDismiss,
+        title = "Add a contribution",
+        subtitle = "Money you've put toward this goal",
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            OutlinedTextField(
+                value = amount,
+                onValueChange = {
+                    if (it.matches(Regex("""^\d*\.?\d{0,2}$"""))) {
+                        amount = it
                     }
                 },
-                colors = ButtonDefaults.buttonColors(containerColor = color),
-                enabled = amount.toDoubleOrNull() != null && amount.toDoubleOrNull()!! > 0
-            ) {
-                Text("Add")
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text("Cancel")
-            }
+                label = { Text("Amount") },
+                leadingIcon = { Text(currency.symbol, fontWeight = FontWeight.Bold) },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = androidx.compose.ui.text.input.ImeAction.Next),
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth().focusRequester(amountFocus),
+                shape = RoundedCornerShape(12.dp)
+            )
+            OutlinedTextField(
+                value = note,
+                onValueChange = { note = it },
+                label = { Text("Note (optional)") },
+                leadingIcon = { Icon(Icons.Default.Description, contentDescription = null) },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(capitalization = androidx.compose.ui.text.input.KeyboardCapitalization.Sentences),
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(12.dp)
+            )
         }
-    )
+        Spacer(modifier = Modifier.height(24.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
+            OutlinedButton(
+                onClick = onDismiss,
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier.weight(1f).heightIn(min = 52.dp)
+            ) { Text("Cancel") }
+            Button(
+                onClick = {
+                    val value = amount.toDoubleOrNull()
+                    if (value != null && value > 0) onConfirm(value, note.trim())
+                },
+                enabled = (amount.toDoubleOrNull() ?: 0.0) > 0,
+                shape = RoundedCornerShape(12.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = color),
+                modifier = Modifier.weight(1f).heightIn(min = 52.dp)
+            ) { Text("Add", fontWeight = FontWeight.Bold) }
+        }
+    }
 }

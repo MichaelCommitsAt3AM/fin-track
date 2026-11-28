@@ -75,7 +75,7 @@ fun WeeklySpendingSummaryCard(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Text(
-                        text = "$currencySymbol ${"%,.2f".format(summary.totalSpent)}",
+                        text = "${com.fintrack.app.core.util.formatMoney(summary.totalSpent, currencySymbol)}",
                         style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface
@@ -90,6 +90,7 @@ fun WeeklySpendingSummaryCard(
                 summary = summary,
                 today = today,
                 selectedDay = selectedDay,
+                currencySymbol = currencySymbol,
                 onDaySelected = { day -> selectedDay = if (selectedDay == day) null else day }
             )
 
@@ -98,12 +99,12 @@ fun WeeklySpendingSummaryCard(
             val footer = selectedDay?.let { day ->
                 val amount = summary.days.firstOrNull { it.date == day }?.amount ?: 0.0
                 "${day.format(DateTimeFormatter.ofPattern("EEE d MMM", Locale.getDefault()))}: " +
-                    "$currencySymbol ${"%,.2f".format(amount)}"
+                    "${com.fintrack.app.core.util.formatMoney(amount, currencySymbol)}"
             } ?: buildString {
-                append("Avg/day $currencySymbol ${"%,.0f".format(summary.dailyAverage)}")
+                append("Avg/day ${com.fintrack.app.core.util.formatMoney(summary.dailyAverage, currencySymbol)}")
                 append("  ·  ${summary.expenseCount} expense${if (summary.expenseCount == 1) "" else "s"}")
                 if (summary.totalIncome > 0) {
-                    append("  ·  In $currencySymbol ${"%,.0f".format(summary.totalIncome)}")
+                    append("  ·  In ${com.fintrack.app.core.util.formatMoney(summary.totalIncome, currencySymbol)}")
                 }
             }
 
@@ -204,6 +205,7 @@ private fun DailyBars(
     summary: WeeklySpendingSummary,
     today: LocalDate,
     selectedDay: LocalDate?,
+    currencySymbol: String,
     onDaySelected: (LocalDate) -> Unit
 ) {
     val max = summary.days.maxOfOrNull { it.amount }?.takeIf { it > 0 } ?: 1.0
@@ -235,7 +237,7 @@ private fun DailyBars(
                     .clip(RoundedCornerShape(8.dp))
                     .clickable(enabled = !day.isFuture) { onDaySelected(day.date) }
                     .semantics {
-                        contentDescription = "${day.date.dayOfWeek.getDisplayName(TextStyle.FULL, Locale.getDefault())}: ${"%,.2f".format(day.amount)}"
+                        contentDescription = "${day.date.dayOfWeek.getDisplayName(TextStyle.FULL, Locale.getDefault())}: ${com.fintrack.app.core.util.formatMoney(day.amount, currencySymbol)}"
                     },
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {

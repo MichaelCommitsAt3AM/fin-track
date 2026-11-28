@@ -24,8 +24,13 @@ class MainViewModel @Inject constructor(
     private val auth: FirebaseAuth,
     private val currentUserObserver: CurrentUserObserver,
     private val localAuthManager: LocalAuthManager,
-    private val profileManager: ProfileManager
+    private val profileManager: ProfileManager,
+    syncGate: com.fintrack.app.core.profile.SyncGate
 ) : ViewModel() {
+
+    /** The offline banner only matters when the app actually syncs. */
+    val canSync: StateFlow<Boolean> = syncGate.canSync
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), syncGate.cloudUidOrNull() != null)
 
     /**
      * Network connectivity state exposed to the UI

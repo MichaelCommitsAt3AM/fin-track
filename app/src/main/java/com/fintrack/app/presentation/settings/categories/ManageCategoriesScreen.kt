@@ -1,5 +1,9 @@
 package com.fintrack.app.presentation.settings.categories
 
+import com.fintrack.app.core.ui.components.AppOptionsSheet
+import com.fintrack.app.core.ui.components.SheetOption
+import com.fintrack.app.core.ui.components.AppConfirmSheet
+import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -217,50 +221,12 @@ fun ManageCategoriesScreen(
 
     // --- Delete Confirmation Dialog ---
     if (showDeleteDialog && categoryToDelete != null) {
-        AlertDialog(
-            onDismissRequest = { showDeleteDialog = false },
-            title = {
-                Text(
-                    text = "Delete Category?",
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold
-                )
-            },
-            text = {
-                Text(
-                    text = "This will remove the category '${categoryToDelete?.name}'. Existing transactions will need to be re-categorized.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        viewModel.deleteCategory(categoryToDelete!!)
-                        showDeleteDialog = false
-                    },
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.error
-                    ),
-                    shape = RoundedCornerShape(8.dp)
-                ) {
-                    Text("Delete", fontWeight = FontWeight.SemiBold)
-                }
-            },
-            dismissButton = {
-                TextButton(
-                    onClick = { showDeleteDialog = false },
-                    shape = RoundedCornerShape(8.dp)
-                ) {
-                    Text(
-                        text = "Cancel",
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                }
-            },
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-            shape = RoundedCornerShape(16.dp)
+        AppConfirmSheet(
+            title = "Delete this category?",
+            message = "\"${categoryToDelete?.name}\" will be removed. Existing transactions in it will need to be re-categorized.",
+            confirmLabel = "Delete",
+            onConfirm = { categoryToDelete?.let { viewModel.deleteCategory(it) } },
+            onDismiss = { showDeleteDialog = false }
         )
     }
 }
@@ -326,31 +292,13 @@ fun CategoryRow(
                 )
             }
 
-            DropdownMenu(
-                expanded = expanded,
-                onDismissRequest = { expanded = false },
-                shape = RoundedCornerShape(12.dp),
-                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
-            ) {
-                DropdownMenuItem(
-                    text = {
-                        Text(
-                            text = "Delete",
-                            color = MaterialTheme.colorScheme.error,
-                            fontWeight = FontWeight.Medium
-                        )
-                    },
-                    onClick = {
-                        expanded = false
-                        onDeleteClick()
-                    },
-                    leadingIcon = {
-                        Icon(
-                            imageVector = Icons.Default.Delete,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.error
-                        )
-                    }
+            if (expanded) {
+                AppOptionsSheet(
+                    title = name,
+                    options = listOf(
+                    SheetOption("Delete category", Icons.Outlined.DeleteOutline, danger = true) { onDeleteClick() }
+                    ),
+                    onDismiss = { expanded = false }
                 )
             }
         }

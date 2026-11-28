@@ -1,5 +1,8 @@
 package com.fintrack.app.presentation.add_transaction
 
+import com.fintrack.app.core.ui.components.AppSelectField
+import com.fintrack.app.core.ui.components.AppSelectSheet
+import com.fintrack.app.core.ui.components.SelectOption
 import com.fintrack.app.core.ui.components.ModernDatePicker
 
 import android.widget.Toast
@@ -115,7 +118,10 @@ fun AddTransactionScreen(
     }
 
     LaunchedEffect(state.error) {
-        state.error?.let { Toast.makeText(context, it, Toast.LENGTH_SHORT).show() }
+        state.error?.let {
+            Toast.makeText(context, it, Toast.LENGTH_SHORT).show()
+            viewModel.consumeError()
+        }
     }
 
     Scaffold(
@@ -204,6 +210,20 @@ fun AddTransactionScreen(
             Spacer(modifier = Modifier.height(24.dp))
 
             Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                // Amount first: it's the one field every transaction needs
+                FinTrackTextField(
+                    value = state.amount,
+                    onValueChange = { viewModel.onEvent(AddTransactionUiEvent.OnAmountChange(it)) },
+                    label = "Amount",
+                    placeholder = "0.00",
+                    leadingIcon = { Text(" ${currency.symbol}", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant) },
+                    // Decimal: plain Number hides the "." key on some keyboards
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    textStyle = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold),
+                    readOnly = state.isMpesaTransaction,
+                    enabled = !state.isMpesaTransaction
+                )
+
                 // Category Selector
                 CategorySelector(
                     categories = relevantCategories.map { it.name },
@@ -285,18 +305,6 @@ fun AddTransactionScreen(
                 }
 
                 FinTrackTextField(
-                    value = state.amount,
-                    onValueChange = { viewModel.onEvent(AddTransactionUiEvent.OnAmountChange(it)) },
-                    label = "Amount",
-                    placeholder = "0.00",
-                    leadingIcon = { Text(" ${currency.symbol}:", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant) },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    textStyle = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold),
-                    readOnly = state.isMpesaTransaction,
-                    enabled = !state.isMpesaTransaction
-                )
-
-                FinTrackTextField(
                     value = state.description,
                     onValueChange = { viewModel.onEvent(AddTransactionUiEvent.OnDescriptionChange(it)) },
                     label = "Description",
@@ -317,6 +325,7 @@ fun AddTransactionScreen(
 
             Button(
                 onClick = { viewModel.onEvent(AddTransactionUiEvent.OnSaveTransaction) },
+                enabled = !state.isLoading,
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(56.dp),
@@ -433,76 +442,23 @@ fun CategorySelector(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(bottom = 8.dp)
         )
-        ExposedDropdownMenuBox(
-            expanded = expanded,
-            onExpandedChange = { expanded = !expanded },
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            OutlinedTextField(
-                value = selectedCategory ?: "Select a category",
-                onValueChange = {},
-                readOnly = true,
-                trailingIcon = {
-                    Icon(Icons.Default.ExpandMore, contentDescription = null)
-                },
-                shape = RoundedCornerShape(12.dp),
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = MaterialTheme.colorScheme.primary,
-                    unfocusedBorderColor = MaterialTheme.colorScheme.outline,
-                    focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow
-                ),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .menuAnchor()
+        AppSelectField(
+            value = selectedCategory,
+            placeholder = "Select a category",
+            onClick = { expanded = true },
+            contentDescription = "Choose a category"
+        )
+        if (expanded) {
+            AppSelectSheet(
+                title = "Choose a category",
+                options = categories.map { SelectOption(it, it) },
+                selected = selectedCategory,
+                onSelect = { onCategorySelected(it) },
+                onDismiss = { expanded = false },
+                emptyText = "No categories yet",
+                addLabel = "Add new category",
+                onAdd = { onAddCategoryClick() },
             )
-            ExposedDropdownMenu(
-                expanded = expanded,
-                onDismissRequest = { expanded = false },
-                modifier = Modifier.background(MaterialTheme.colorScheme.surfaceContainerLow)
-            ) {
-                if (categories.isEmpty()) {
-                    DropdownMenuItem(
-                        text = { Text("No categories found") },
-                        onClick = { },
-                        enabled = false
-                    )
-                } else {
-                    categories.forEach { categoryName ->
-                        DropdownMenuItem(
-                            text = { Text(categoryName) },
-                            onClick = {
-                                onCategorySelected(categoryName)
-                                expanded = false
-                            }
-                        )
-                    }
-                }
-
-                // --- ADD BUTTON INSIDE DROPDOWN ---
-                HorizontalDivider()
-                DropdownMenuItem(
-                    text = {
-                        Text(
-                            "Add new category",
-                            color = MaterialTheme.colorScheme.primary,
-                            fontWeight = FontWeight.Bold
-                        )
-                    },
-                    leadingIcon = {
-                        Icon(
-                            Icons.Default.Add,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary
-                        )
-                    },
-                    onClick = {
-                        onAddCategoryClick()
-                        expanded = false
-                    }
-                )
-                // ----------------------------------
-            }
         }
     }
 }
@@ -525,77 +481,24 @@ fun PaymentMethodSelector(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(bottom = 8.dp)
         )
-        ExposedDropdownMenuBox(
-            expanded = expanded,
-            onExpandedChange = { if (enabled) expanded = !expanded },
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            OutlinedTextField(
-                value = selectedPaymentMethod ?: "Select payment method",
-                onValueChange = {},
-                readOnly = true,
-                trailingIcon = {
-                    Icon(Icons.Default.ExpandMore, contentDescription = null)
-                },
-                shape = RoundedCornerShape(12.dp),
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = MaterialTheme.colorScheme.primary,
-                    unfocusedBorderColor = MaterialTheme.colorScheme.outline,
-                    focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow
-                ),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .menuAnchor(),
-                enabled = enabled
+        AppSelectField(
+            value = selectedPaymentMethod,
+            placeholder = "Select payment method",
+            onClick = { expanded = true },
+            enabled = enabled,
+            contentDescription = "Choose a payment method"
+        )
+        if (expanded) {
+            AppSelectSheet(
+                title = "Choose a payment method",
+                options = paymentMethods.map { SelectOption(it, it) },
+                selected = selectedPaymentMethod,
+                onSelect = { onPaymentMethodSelected(it) },
+                onDismiss = { expanded = false },
+                emptyText = "No payment methods yet",
+                addLabel = "Add new payment method",
+                onAdd = { onAddPaymentMethodClick() },
             )
-            ExposedDropdownMenu(
-                expanded = expanded,
-                onDismissRequest = { expanded = false },
-                modifier = Modifier.background(MaterialTheme.colorScheme.surfaceContainerLow)
-            ) {
-                if (paymentMethods.isEmpty()) {
-                    DropdownMenuItem(
-                        text = { Text("No payment methods found") },
-                        onClick = { },
-                        enabled = false
-                    )
-                } else {
-                    paymentMethods.forEach { method ->
-                        DropdownMenuItem(
-                            text = { Text(method) },
-                            onClick = {
-                                onPaymentMethodSelected(method)
-                                expanded = false
-                            }
-                        )
-                    }
-                }
-
-                // --- ADD BUTTON INSIDE DROPDOWN ---
-                HorizontalDivider()
-                DropdownMenuItem(
-                    text = {
-                        Text(
-                            "Add new payment method",
-                            color = MaterialTheme.colorScheme.primary,
-                            fontWeight = FontWeight.Bold
-                        )
-                    },
-                    leadingIcon = {
-                        Icon(
-                            Icons.Default.Add,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary
-                        )
-                    },
-                    onClick = {
-                        onAddPaymentMethodClick()
-                        expanded = false
-                    }
-                )
-                // ----------------------------------
-            }
         }
     }
 }

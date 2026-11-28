@@ -40,6 +40,7 @@ object DatabaseModule {
             FinanceDatabase::class.java,
             FinanceDatabase.DATABASE_NAME // "finance_db"
         )
+            .addMigrations(FinanceDatabase.MIGRATION_2_3)
             .build()
     }
 

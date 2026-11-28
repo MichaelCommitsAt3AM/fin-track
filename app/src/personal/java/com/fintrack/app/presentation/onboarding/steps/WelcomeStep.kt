@@ -14,7 +14,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.fintrack.app.presentation.ui.theme.FinTrackGreen
 
 /**
  * Welcome step: Introduces M-Pesa integration with privacy focus.
@@ -45,7 +44,7 @@ fun WelcomeStep(
             imageVector = Icons.Default.Lock,
             contentDescription = null,
             modifier = Modifier.size(120.dp),
-            tint = FinTrackGreen
+            tint = MaterialTheme.colorScheme.primary
         )
 
         Spacer(modifier = Modifier.height(32.dp))
@@ -102,7 +101,7 @@ private fun PrivacyFeature(
             imageVector = icon,
             contentDescription = null,
             modifier = Modifier.size(32.dp),
-            tint = FinTrackGreen
+            tint = MaterialTheme.colorScheme.primary
         )
         
         Column {

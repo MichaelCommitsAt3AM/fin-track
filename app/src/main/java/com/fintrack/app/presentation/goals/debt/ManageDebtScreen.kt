@@ -1,5 +1,11 @@
 package com.fintrack.app.presentation.goals.debt
 
+import com.fintrack.app.core.ui.components.AppSheet
+import androidx.compose.ui.focus.focusRequester
+import com.fintrack.app.core.ui.components.AppOptionsSheet
+import com.fintrack.app.core.ui.components.SheetOption
+import com.fintrack.app.core.ui.components.AppConfirmSheet
+import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
@@ -30,7 +36,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.fintrack.app.core.domain.model.Currency
-import com.fintrack.app.presentation.ui.theme.FinTrackGreen
 import java.text.SimpleDateFormat
 import java.util.*
 
@@ -152,31 +157,14 @@ fun ManageDebtScreen(
                         IconButton(onClick = { showMenu = true }) {
                             Icon(Icons.Default.MoreVert, contentDescription = "More")
                         }
-                        DropdownMenu(
-                            expanded = showMenu,
-                            onDismissRequest = { showMenu = false }
-                        ) {
-                            DropdownMenuItem(
-                                text = { Text("Edit Debt") },
-                                onClick = {
-                                    showMenu = false
-                                    onEdit()
-                                },
-                                leadingIcon = { Icon(Icons.Default.Edit, contentDescription = null) }
-                            )
-                            DropdownMenuItem(
-                                text = { Text("Delete Debt", color = MaterialTheme.colorScheme.error) },
-                                onClick = {
-                                    showMenu = false
-                                    showDeleteDialog = true
-                                },
-                                leadingIcon = { 
-                                    Icon(
-                                        Icons.Default.Delete, 
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.error
-                                    ) 
-                                }
+                        if (showMenu) {
+                            AppOptionsSheet(
+                                title = "Debt options",
+                                options = listOf(
+                                SheetOption("Edit debt", Icons.Default.Edit, "Change the name, amounts or due date") { onEdit() },
+                                SheetOption("Delete debt", Icons.Outlined.DeleteOutline, danger = true) { showDeleteDialog = true }
+                                ),
+                                onDismiss = { showMenu = false }
                             )
                         }
                     }
@@ -217,7 +205,7 @@ fun ManageDebtScreen(
                         .fillMaxWidth()
                         .height(56.dp),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = FinTrackGreen
+                        containerColor = MaterialTheme.colorScheme.primary
                     ),
                     shape = RoundedCornerShape(12.dp)
                 ) {
@@ -273,38 +261,12 @@ fun ManageDebtScreen(
 
     // Delete Confirmation Dialog
     if (showDeleteDialog) {
-        AlertDialog(
-            onDismissRequest = { showDeleteDialog = false },
-            icon = { 
-                Icon(
-                    Icons.Default.Warning, 
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.error
-                ) 
-            },
-            title = { Text("Delete Debt?") },
-            text = { 
-                Text("Are you sure you want to delete \"${displayDebt.title}\"? This action cannot be undone.") 
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        viewModel.deleteDebt(debtId)
-                        showDeleteDialog = false
-                        onNavigateBack()
-                    },
-                    colors = ButtonDefaults.textButtonColors(
-                        contentColor = MaterialTheme.colorScheme.error
-                    )
-                ) {
-                    Text("Delete")
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showDeleteDialog = false }) {
-                    Text("Cancel")
-                }
-            }
+        AppConfirmSheet(
+            title = "Delete this debt?",
+            message = "\"${displayDebt.title}\" and its payment history will be removed. This can't be undone.",
+            confirmLabel = "Delete",
+            onConfirm = { viewModel.deleteDebt(debtId); onNavigateBack() },
+            onDismiss = { showDeleteDialog = false }
         )
     }
 }
@@ -345,10 +307,12 @@ fun DebtProgressHero(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier.size(200.dp)
             ) {
-                // Background circle
+                // Background circle (theme colours resolved here: Canvas draw blocks aren't composable)
+                val ringTrackColor = MaterialTheme.colorScheme.outlineVariant
+                val ringProgressColor = MaterialTheme.colorScheme.primary
                 Canvas(modifier = Modifier.fillMaxSize()) {
                     drawCircle(
-                        color = Color.LightGray.copy(alpha = 0.2f),
+                        color = ringTrackColor,
                         style = Stroke(width = 20.dp.toPx(), cap = StrokeCap.Round)
                     )
                 }
@@ -356,7 +320,7 @@ fun DebtProgressHero(
                 // Progress circle - shows paid percentage in green
                 Canvas(modifier = Modifier.fillMaxSize()) {
                     drawArc(
-                        color = FinTrackGreen,
+                        color = ringProgressColor,
                         startAngle = -90f,
                         sweepAngle = 360f * animatedProgress.value,
                         useCenter = false,
@@ -391,7 +355,7 @@ fun DebtProgressHero(
 
             // Balance display
             Text(
-                text = "${currency.symbol}${String.format("%,.2f", debt.currentBalance)}",
+                text = "${com.fintrack.app.core.util.formatMoney(debt.currentBalance, currency.symbol)}",
                 fontSize = 36.sp,
                 fontWeight = FontWeight.Bold,
                 color = debt.color
@@ -402,7 +366,7 @@ fun DebtProgressHero(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Text(
-                text = "of ${currency.symbol}${String.format("%,.2f", debt.originalAmount)} original",
+                text = "of ${com.fintrack.app.core.util.formatMoney(debt.originalAmount, currency.symbol)} original",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
             )
@@ -429,7 +393,7 @@ fun DebtQuickStatsRow(debt: DebtGoal, currency: Currency) {
             modifier = Modifier.weight(1f),
             icon = Icons.Default.Payment,
             label = "Min Payment",
-            value = "${currency.symbol}${String.format("%.2f", debt.minimumPayment)}",
+            value = "${com.fintrack.app.core.util.formatMoney(debt.minimumPayment, currency.symbol)}",
             color = Color(0xFFF39C12)
         )
     }
@@ -464,13 +428,13 @@ fun PaymentHistoryItem(payment: UiPayment, currency: Currency) {
                     modifier = Modifier
                         .size(40.dp)
                         .clip(CircleShape)
-                        .background(FinTrackGreen.copy(alpha = 0.1f)),
+                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.1f)),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = Icons.Default.CheckCircle,
                         contentDescription = null,
-                        tint = FinTrackGreen,
+                        tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(20.dp)
                     )
                 }
@@ -488,9 +452,9 @@ fun PaymentHistoryItem(payment: UiPayment, currency: Currency) {
                 }
             }
             Text(
-                text = "-${currency.symbol}${String.format("%.2f", payment.amount)}",
+                text = "-${com.fintrack.app.core.util.formatMoney(payment.amount, currency.symbol)}",
                 fontWeight = FontWeight.Bold,
-                color = FinTrackGreen,
+                color = MaterialTheme.colorScheme.primary,
                 style = MaterialTheme.typography.bodyLarge
             )
         }
@@ -537,66 +501,57 @@ fun MakePaymentDialog(
     var amount by remember { mutableStateOf("") }
     var note by remember { mutableStateOf("") }
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        icon = { 
-            Icon(
-                Icons.Default.Payment, 
-                contentDescription = null,
-                tint = FinTrackGreen
-            ) 
-        },
-        title = { Text("Make Payment") },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                Text(
-                    text = "Minimum payment: ${currency.symbol}${String.format("%.2f", minimumPayment)}",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                OutlinedTextField(
-                    value = amount,
-                    onValueChange = {
-                        if (it.matches(Regex("""^\d*\.?\d{0,2}$"""))) {
-                            amount = it
-                        }
-                    },
-                    label = { Text("Amount") },
-                    leadingIcon = { Text(currency.symbol, fontWeight = FontWeight.Bold) },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp)
-                )
-                OutlinedTextField(
-                    value = note,
-                    onValueChange = { note = it },
-                    label = { Text("Note (Optional)") },
-                    leadingIcon = { Icon(Icons.Default.Description, contentDescription = null) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp)
-                )
-            }
-        },
-        confirmButton = {
-            Button(
-                onClick = {
-                    val paymentAmount = amount.toDoubleOrNull()
-                    if (paymentAmount != null && paymentAmount > 0) {
-                        onConfirm(paymentAmount, note)
+    val amountFocus = remember { androidx.compose.ui.focus.FocusRequester() }
+    // Open with the keyboard up on the amount field
+    LaunchedEffect(Unit) { amountFocus.requestFocus() }
+    AppSheet(
+        onDismiss = onDismiss,
+        title = "Make a payment",
+        subtitle = "Minimum payment: ${com.fintrack.app.core.util.formatMoney(minimumPayment, currency.symbol)}",
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            OutlinedTextField(
+                value = amount,
+                onValueChange = {
+                    if (it.matches(Regex("""^\d*\.?\d{0,2}$"""))) {
+                        amount = it
                     }
                 },
-                colors = ButtonDefaults.buttonColors(containerColor = FinTrackGreen),
-                enabled = amount.toDoubleOrNull() != null && amount.toDoubleOrNull()!! > 0
-            ) {
-                Text("Make Payment")
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text("Cancel")
-            }
+                label = { Text("Amount") },
+                leadingIcon = { Text(currency.symbol, fontWeight = FontWeight.Bold) },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = androidx.compose.ui.text.input.ImeAction.Next),
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth().focusRequester(amountFocus),
+                shape = RoundedCornerShape(12.dp)
+            )
+            OutlinedTextField(
+                value = note,
+                onValueChange = { note = it },
+                label = { Text("Note (optional)") },
+                leadingIcon = { Icon(Icons.Default.Description, contentDescription = null) },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(capitalization = androidx.compose.ui.text.input.KeyboardCapitalization.Sentences),
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(12.dp)
+            )
         }
-    )
+        Spacer(modifier = Modifier.height(24.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
+            OutlinedButton(
+                onClick = onDismiss,
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier.weight(1f).heightIn(min = 52.dp)
+            ) { Text("Cancel") }
+            Button(
+                onClick = {
+                    val value = amount.toDoubleOrNull()
+                    if (value != null && value > 0) onConfirm(value, note.trim())
+                },
+                enabled = (amount.toDoubleOrNull() ?: 0.0) > 0,
+                shape = RoundedCornerShape(12.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
+                modifier = Modifier.weight(1f).heightIn(min = 52.dp)
+            ) { Text("Make payment", fontWeight = FontWeight.Bold) }
+        }
+    }
 }

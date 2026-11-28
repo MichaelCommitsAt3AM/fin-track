@@ -1,30 +1,31 @@
 package com.fintrack.app.presentation.profile_setup
 
+import com.fintrack.app.core.ui.components.AppSelectField
+import com.fintrack.app.core.ui.components.AppSelectSheet
+import com.fintrack.app.core.ui.components.SelectOption
 import android.Manifest
 import android.os.Build
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.PhotoLibrary
-import androidx.compose.material.icons.filled.Upload
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
-import coil.compose.AsyncImage
-import com.fintrack.app.presentation.ui.theme.FinTrackGreen
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -34,7 +35,19 @@ fun ProfileSetupScreen(
 ) {
     val state by viewModel.uiState.collectAsState()
     val context = LocalContext.current
-    var shouldNavigateToHome by remember { mutableStateOf(false) }
+    var showAvatarPicker by remember { mutableStateOf(false) }
+
+    if (showAvatarPicker) {
+        com.fintrack.app.presentation.settings.profile.AvatarPickerDialog(
+            availableAvatars = com.fintrack.app.presentation.settings.profile.ProfileUiState().availableAvatars,
+            selectedAvatarId = state.avatarId,
+            onAvatarSelected = {
+                viewModel.onEvent(ProfileSetupUiEvent.OnAvatarChange(it))
+                showAvatarPicker = false
+            },
+            onDismiss = { showAvatarPicker = false }
+        )
+    }
 
     // Notification permission launcher for Android 13+
     val notificationPermissionLauncher = rememberLauncherForActivityResult(
@@ -89,6 +102,9 @@ fun ProfileSetupScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
+                .imePadding()
+                // Scrolls so the buttons stay reachable with the keyboard open on small phones
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = 32.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.SpaceBetween
@@ -106,59 +122,27 @@ fun ProfileSetupScreen(
                     modifier = Modifier.size(128.dp),
                     contentAlignment = Alignment.BottomEnd
                 ) {
-                    // Avatar Image
-                    AsyncImage(
-                        model = state.avatarUrl,
-                        contentDescription = "Profile Photo",
+                    // Avatar: the app's built-in set (the old photo upload buttons did nothing)
+                    com.fintrack.app.core.ui.components.UserAvatar(
+                        avatarId = state.avatarId,
+                        contentDescription = "Profile picture",
                         modifier = Modifier
                             .size(128.dp)
-                            .clip(CircleShape),
-                        contentScale = ContentScale.Crop
+                            .clip(CircleShape)
+                            .clickable { showAvatarPicker = true }
                     )
 
-                    // Edit Button
                     FloatingActionButton(
-                        onClick = { /* TODO: Open avatar picker */ },
-                        modifier = Modifier.size(36.dp),
-                        containerColor = FinTrackGreen,
+                        onClick = { showAvatarPicker = true },
+                        modifier = Modifier.size(40.dp),
+                        containerColor = MaterialTheme.colorScheme.primary,
                         contentColor = MaterialTheme.colorScheme.onPrimary
                     ) {
                         Icon(
                             Icons.Default.Edit,
-                            contentDescription = "Edit Photo",
+                            contentDescription = "Choose avatar",
                             modifier = Modifier.size(18.dp)
                         )
-                    }
-                }
-
-                // Upload/Gallery Buttons
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    OutlinedButton(
-                        onClick = { /* TODO: Upload photo */ },
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Icon(
-                            Icons.Default.Upload,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text("Upload")
-                    }
-
-                    OutlinedButton(
-                        onClick = { /* TODO: Pick from gallery */ },
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Icon(
-                            Icons.Default.PhotoLibrary,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text("Gallery")
                     }
                 }
 
@@ -183,13 +167,17 @@ fun ProfileSetupScreen(
                         },
                         shape = RoundedCornerShape(12.dp),
                         colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = FinTrackGreen,
+                            focusedBorderColor = MaterialTheme.colorScheme.primary,
                             unfocusedBorderColor = MaterialTheme.colorScheme.outline,
                             focusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
                             unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer
                         ),
                         modifier = Modifier.fillMaxWidth(),
-                        singleLine = true
+                        singleLine = true,
+                        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+                            capitalization = androidx.compose.ui.text.input.KeyboardCapitalization.Words,
+                            imeAction = androidx.compose.ui.text.input.ImeAction.Done
+                        )
                     )
                 }
 
@@ -207,42 +195,21 @@ fun ProfileSetupScreen(
 
                         var expanded by remember { mutableStateOf(false) }
 
-                        ExposedDropdownMenuBox(
-                            expanded = expanded,
-                            onExpandedChange = { expanded = !expanded },
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            OutlinedTextField(
-                                value = "${state.selectedCurrency.label} (${state.selectedCurrency.symbol})",
-                                onValueChange = {},
-                                readOnly = true,
-                                trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
-                                shape = RoundedCornerShape(12.dp),
-                                colors = OutlinedTextFieldDefaults.colors(
-                                    focusedBorderColor = FinTrackGreen,
-                                    unfocusedBorderColor = MaterialTheme.colorScheme.outline,
-                                    focusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
-                                    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer
-                                ),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .menuAnchor()
+                        AppSelectField(
+                            value = "${state.selectedCurrency.label} (${state.selectedCurrency.symbol})",
+                            placeholder = "Select currency",
+                            onClick = { expanded = true },
+                            contentDescription = "Preferred currency"
+                        )
+                        if (expanded) {
+                            AppSelectSheet(
+                                title = "Preferred currency",
+                                options = com.fintrack.app.core.domain.model.Currency.entries.map { SelectOption(it, it.label, description = it.symbol) },
+                                selected = state.selectedCurrency,
+                                onSelect = { viewModel.onEvent(ProfileSetupUiEvent.OnCurrencyChange(it)) },
+                                onDismiss = { expanded = false },
+                                emptyText = "No currencies",
                             )
-
-                            ExposedDropdownMenu(
-                                expanded = expanded,
-                                onDismissRequest = { expanded = false }
-                            ) {
-                                com.fintrack.app.core.domain.model.Currency.entries.forEach { currency ->
-                                    DropdownMenuItem(
-                                        text = { Text("${currency.label} (${currency.symbol})") },
-                                        onClick = {
-                                            viewModel.onEvent(ProfileSetupUiEvent.OnCurrencyChange(currency))
-                                            expanded = false
-                                        }
-                                    )
-                                }
-                            }
                         }
                     }
                 }
@@ -262,7 +229,7 @@ fun ProfileSetupScreen(
                         .fillMaxWidth()
                         .height(56.dp),
                     shape = RoundedCornerShape(12.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = FinTrackGreen),
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
                     enabled = !state.isLoading
                 ) {
                     if (state.isLoading) {

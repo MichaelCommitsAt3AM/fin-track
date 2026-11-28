@@ -8,5 +8,7 @@ data class RecurringTransaction(
     val category: String,
     val startDate: Long,
     val frequency: RecurrenceFrequency,
-    val notes: String?
+    val notes: String?,
+    /** Date of the last occurrence already added as a transaction (null = not tracked yet). */
+    val lastGeneratedDate: Long? = null
 )

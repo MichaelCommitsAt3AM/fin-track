@@ -11,7 +11,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.fintrack.app.presentation.ui.theme.FinTrackGreen
 
 /**
  * Completion step: Confirms successful onboarding setup.
@@ -38,7 +37,7 @@ fun CompletionStep(
             imageVector = Icons.Default.CheckCircle,
             contentDescription = null,
             modifier = Modifier.size(120.dp),
-            tint = FinTrackGreen
+            tint = MaterialTheme.colorScheme.primary
         )
 
         Spacer(modifier = Modifier.height(32.dp))

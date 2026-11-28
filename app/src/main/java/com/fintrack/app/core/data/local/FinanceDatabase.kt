@@ -46,7 +46,7 @@ import com.fintrack.app.core.data.local.dao.NotificationDao
         PaymentMethodEntity::class,
         MpesaCategoryMappingEntity::class
     ],
-    version = 2
+    version = 3
 )
 @TypeConverters(Converters::class) // We'll create this file next
 abstract class FinanceDatabase : RoomDatabase() {
@@ -70,5 +70,19 @@ abstract class FinanceDatabase : RoomDatabase() {
     // This is often used for creating a Singleton instance
     companion object {
         const val DATABASE_NAME = "finance_db"
+
+        /**
+         * Adds recurring_transactions.lastGeneratedDate. Existing rules are marked as generated
+         * up to now: nothing used to create their entries, and back-filling months of them at
+         * once would surprise users. They repeat from the next due date on.
+         */
+        val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE recurring_transactions ADD COLUMN lastGeneratedDate INTEGER")
+                db.execSQL(
+                    "UPDATE recurring_transactions SET lastGeneratedDate = CAST(strftime('%s','now') AS INTEGER) * 1000"
+                )
+            }
+        }
     }
 }

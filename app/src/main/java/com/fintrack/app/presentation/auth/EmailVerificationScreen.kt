@@ -13,7 +13,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
-import com.fintrack.app.presentation.ui.theme.FinTrackGreen
 
 @Composable
 fun EmailVerificationScreen(
@@ -71,7 +70,7 @@ fun EmailVerificationScreen(
         Icon(
             imageVector = Icons.Default.Email,
             contentDescription = "Email Sent",
-            tint = FinTrackGreen,
+            tint = MaterialTheme.colorScheme.primary,
             modifier = Modifier.size(100.dp)
         )
 
@@ -97,7 +96,7 @@ fun EmailVerificationScreen(
         Button(
             onClick = { viewModel.checkEmailVerification() },
             modifier = Modifier.fillMaxWidth().height(50.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = FinTrackGreen)
+            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
         ) {
             if (state.isLoading) {
                 CircularProgressIndicator(

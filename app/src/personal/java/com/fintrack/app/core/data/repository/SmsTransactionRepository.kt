@@ -82,7 +82,10 @@ class SmsTransactionRepository @Inject constructor(
         val receiptMap = receiptMappings.associateBy { it.mpesaReceiptNumber }
         val merchantMap = merchantMappings.associateBy { it.merchantName }
 
-        return mpesaTransactions.map { mpesa ->
+        // Moving money between M-Pesa and M-Shwari is the user's own money changing pockets,
+        // not income or spending, so those messages aren't shown as transactions (this also
+        // hides ones imported before this rule; they stay in the M-Pesa table untouched)
+        return mpesaTransactions.filterNot { it.isMshwariTransfer() }.map { mpesa ->
             // Determine category precedence:
             // 1. Specific Receipt Mapping (Manual override for specific txn)
             // 2. Merchant Mapping (General rule for this merchant)
@@ -168,9 +171,7 @@ class SmsTransactionRepository @Inject constructor(
             mpesa.tillNumber != null -> {
                 parts.add("Till: ${mpesa.tillNumber}")
             }
-            mpesa.phoneNumber != null -> {
-                parts.add("Phone: ${mpesa.phoneNumber}")
-            }
+            // No phone number: it's personal data and cluttered every transaction title
         }
         
         return parts.joinToString(" | ")
@@ -189,6 +190,9 @@ class SmsTransactionRepository @Inject constructor(
         }
         return tags
     }
+
+    private fun MpesaTransaction.isMshwariTransfer() =
+        "SAVINGS:MSHWARI" in smartClues || merchantName.equals("M-SHWARI", ignoreCase = true)
 
     private companion object {
         const val ID_PREFIX = ExternalTransactionRepository.ID_PREFIX

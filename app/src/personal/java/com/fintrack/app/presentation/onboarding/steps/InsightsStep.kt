@@ -22,7 +22,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.fintrack.app.core.domain.model.onboarding.OnboardingInsights
 import com.fintrack.app.presentation.onboarding.MpesaOnboardingViewModel
-import com.fintrack.app.presentation.ui.theme.FinTrackGreen
 
 /**
  * Insights Step: Displays analysis of transaction patterns.
@@ -160,13 +159,13 @@ private fun InsightCard(
                 modifier = Modifier
                     .size(48.dp)
                     .clip(CircleShape)
-                    .background(FinTrackGreen.copy(alpha = 0.1f)),
+                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.1f)),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = icon,
                     contentDescription = null,
-                    tint = FinTrackGreen,
+                    tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(24.dp)
                 )
             }

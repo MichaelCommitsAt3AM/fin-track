@@ -80,7 +80,7 @@ class ManageTransactionViewModel @Inject constructor(
                         amount = displayAmount,
                         category = txn.category,
                         dateMillis = txn.date,
-                        description = txn.notes,
+                        description = com.fintrack.app.core.util.displayNotes(txn.notes),
                         paymentMethod = txn.paymentMethod,
                         transactionCost = if (flavorIntegration.supportsMpesa) txn.transactionCost else null,
                         icon = icon,

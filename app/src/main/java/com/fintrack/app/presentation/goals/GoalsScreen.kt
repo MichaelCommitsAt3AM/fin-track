@@ -169,8 +169,8 @@ fun GoalsScreen(
 
                                 BudgetCard(
                                     title = budget.categoryName,
-                                    subtitle = "$currencySymbol${String.format("%.0f", remaining)} left of $currencySymbol${String.format("%.0f", budget.amount)}",
-                                    amount = "$currencySymbol${String.format("%.0f", spent)}",
+                                    subtitle = "${com.fintrack.app.core.util.formatMoney(remaining, currencySymbol)} left of ${com.fintrack.app.core.util.formatMoney(budget.amount, currencySymbol)}",
+                                    amount = "${com.fintrack.app.core.util.formatMoney(spent, currencySymbol)}",
                                     icon = getCategoryIcon(budget.categoryName),
                                     color = getCategoryColor(budget.categoryName),
                                     progress = progress,
@@ -230,8 +230,8 @@ fun GoalsScreen(
 
                                 SavingsCard(
                                     title = uiSaving.title,
-                                    target = "Target: $currencySymbol${String.format("%.0f", uiSaving.targetAmount)} by ${formatDate(uiSaving.targetDate)}",
-                                    saved = "$currencySymbol${String.format("%.0f", uiSaving.currentAmount)}",
+                                    target = "Target: ${com.fintrack.app.core.util.formatMoney(uiSaving.targetAmount, currencySymbol)} by ${formatDate(uiSaving.targetDate)}",
+                                    saved = "${com.fintrack.app.core.util.formatMoney(uiSaving.currentAmount, currencySymbol)}",
                                     percentage = (uiSaving.currentAmount / uiSaving.targetAmount).toFloat(),
                                     icon = uiSaving.icon,
                                     color = uiSaving.color,
@@ -283,8 +283,8 @@ fun GoalsScreen(
                                 DebtCard(
                                     title = uiDebt.title,
                                     dueDate = "Due: ${formatDate(uiDebt.dueDate)}",
-                                    amount = "$currencySymbol${String.format("%.0f", uiDebt.currentBalance)}",
-                                    minPay = "Min: $currencySymbol${String.format("%.0f", uiDebt.minimumPayment)}",
+                                    amount = "${com.fintrack.app.core.util.formatMoney(uiDebt.currentBalance, currencySymbol)}",
+                                    minPay = "Min: ${com.fintrack.app.core.util.formatMoney(uiDebt.minimumPayment, currencySymbol)}",
                                     icon = uiDebt.icon,
                                     color = uiDebt.color,
                                     onClick = {

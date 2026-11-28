@@ -213,9 +213,9 @@ fun BudgetCard(budget: BudgetItem, currencySymbol: String) {
                         )
                         Text(
                             text = if (budget.isOverBudget) {
-                                "$currencySymbol ${String.format("%.0f", -remaining)} over budget!"
+                                "${com.fintrack.app.core.util.formatMoney(-remaining, currencySymbol)} over budget!"
                             } else {
-                                "$currencySymbol ${String.format("%.0f", remaining)} left of $currencySymbol ${String.format("%.0f", budget.total)}"
+                                "${com.fintrack.app.core.util.formatMoney(remaining, currencySymbol)} left of ${com.fintrack.app.core.util.formatMoney(budget.total, currencySymbol)}"
                             },
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -224,9 +224,9 @@ fun BudgetCard(budget: BudgetItem, currencySymbol: String) {
                 }
                 Text(
                     text = if (budget.isOverBudget) {
-                        "-$currencySymbol ${String.format("%.0f", -remaining)}"
+                        "-${com.fintrack.app.core.util.formatMoney(-remaining, currencySymbol)}"
                     } else {
-                        "$currencySymbol ${String.format("%.0f", budget.spent)}"
+                        "${com.fintrack.app.core.util.formatMoney(budget.spent, currencySymbol)}"
                     },
                     style = MaterialTheme.typography.bodyLarge,
                     fontWeight = FontWeight.Bold,

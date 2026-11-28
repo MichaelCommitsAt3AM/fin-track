@@ -1,5 +1,8 @@
 package com.fintrack.app.presentation.settings.recurring
 
+import com.fintrack.app.core.ui.components.AppSelectField
+import com.fintrack.app.core.ui.components.AppSelectSheet
+import com.fintrack.app.core.ui.components.SelectOption
 import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -142,7 +145,7 @@ fun EditRecurringTransactionScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     textStyle = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold)
                 )
             }
@@ -294,74 +297,23 @@ fun CategorySelector(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(bottom = 8.dp)
         )
-        ExposedDropdownMenuBox(
-            expanded = expanded,
-            onExpandedChange = { expanded = !expanded },
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            OutlinedTextField(
-                value = selectedCategory ?: "Select a category",
-                onValueChange = {},
-                readOnly = true,
-                trailingIcon = {
-                    Icon(Icons.Default.ExpandMore, contentDescription = null)
-                },
-                shape = RoundedCornerShape(12.dp),
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = MaterialTheme.colorScheme.primary,
-                    unfocusedBorderColor = MaterialTheme.colorScheme.outline,
-                    focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow
-                ),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .menuAnchor()
+        AppSelectField(
+            value = selectedCategory,
+            placeholder = "Select a category",
+            onClick = { expanded = true },
+            contentDescription = "Choose a category"
+        )
+        if (expanded) {
+            AppSelectSheet(
+                title = "Choose a category",
+                options = categories.map { SelectOption(it, it) },
+                selected = selectedCategory,
+                onSelect = { onCategorySelected(it) },
+                onDismiss = { expanded = false },
+                emptyText = "No categories yet",
+                addLabel = "Add new category",
+                onAdd = { onAddCategoryClick() },
             )
-            ExposedDropdownMenu(
-                expanded = expanded,
-                onDismissRequest = { expanded = false },
-                modifier = Modifier.background(MaterialTheme.colorScheme.surfaceContainerLow)
-            ) {
-                if (categories.isEmpty()) {
-                    DropdownMenuItem(
-                        text = { Text("No categories found") },
-                        onClick = { },
-                        enabled = false
-                    )
-                } else {
-                    categories.forEach { categoryName ->
-                        DropdownMenuItem(
-                            text = { Text(categoryName) },
-                            onClick = {
-                                onCategorySelected(categoryName)
-                                expanded = false
-                            }
-                        )
-                    }
-                }
-
-                HorizontalDivider()
-                DropdownMenuItem(
-                    text = {
-                        Text(
-                            "Add new category",
-                            color = MaterialTheme.colorScheme.primary,
-                            fontWeight = FontWeight.Bold
-                        )
-                    },
-                    leadingIcon = {
-                        Icon(
-                            Icons.Default.Add,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary
-                        )
-                    },
-                    onClick = {
-                        onAddCategoryClick()
-                        expanded = false
-                    }
-                )
-            }
         }
     }
 }

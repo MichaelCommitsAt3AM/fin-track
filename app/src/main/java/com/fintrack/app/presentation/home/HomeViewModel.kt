@@ -47,8 +47,13 @@ class HomeViewModel @Inject constructor(
     private val currentUserObserver: CurrentUserObserver,
     private val localAuthManager: LocalAuthManager,
     private val externalTransactionRepository: ExternalTransactionRepository,
-    private val flavorIntegration: AppFlavorIntegration
+    private val flavorIntegration: AppFlavorIntegration,
+    syncGate: com.fintrack.app.core.profile.SyncGate
 ) : ViewModel() {
+
+    /** False for phone-only profiles and with Cloud sync off: there is nothing to pull or push. */
+    val canSync: StateFlow<Boolean> = syncGate.canSync
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), syncGate.cloudUidOrNull() != null)
 
     // --- Sync Status ---
     private val _syncStatus = MutableStateFlow<SyncStatus>(SyncStatus.Idle)
@@ -110,7 +115,9 @@ class HomeViewModel @Inject constructor(
             }
 
             TransactionUiModel(
-                name = transaction.notes ?: transaction.category,
+                id = transaction.id,
+                // Blank notes ("" from an emptied description) would show an empty title
+                name = com.fintrack.app.core.util.displayNotes(transaction.notes) ?: transaction.category,
                 category = transaction.category,
                 date = formatDate(transaction.date),
                 amount = displayAmount,
@@ -177,7 +184,7 @@ class HomeViewModel @Inject constructor(
 
                 SpendingCategoryUiModel(
                     name = categoryName,
-                    amount = "${currency.symbol} ${String.format("%.2f", totalAmount)}",
+                    amount = com.fintrack.app.core.util.formatMoney(totalAmount, currency.symbol),
                     icon = icon,
                     color = color
                 )
@@ -220,6 +227,8 @@ class HomeViewModel @Inject constructor(
     // Manual sync trigger for pull-to-refresh
     fun triggerManualSync() {
         if (_syncStatus.value is SyncStatus.Syncing) return
+        // Phone-only / sync off: the sync calls are no-ops, so a "Synced" banner would be false
+        if (!canSync.value) return
 
         viewModelScope.launch {
             // Double-check: Use both flow state AND immediate check

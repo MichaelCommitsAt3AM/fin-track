@@ -73,6 +73,19 @@ class FinTrackApplication : Application(), Configuration.Provider {
             debtWork
         )
 
+        // Recurring transactions: daily, plus a catch-up run now for anything that came due
+        // while the app wasn't running
+        workManager.enqueueUniquePeriodicWork(
+            com.fintrack.app.core.worker.RecurringTransactionWorker.PERIODIC_WORK_NAME,
+            ExistingPeriodicWorkPolicy.KEEP,
+            PeriodicWorkRequestBuilder<com.fintrack.app.core.worker.RecurringTransactionWorker>(1, TimeUnit.DAYS).build()
+        )
+        workManager.enqueueUniqueWork(
+            com.fintrack.app.core.worker.RecurringTransactionWorker.CATCH_UP_WORK_NAME,
+            ExistingWorkPolicy.KEEP,
+            OneTimeWorkRequestBuilder<com.fintrack.app.core.worker.RecurringTransactionWorker>().build()
+        )
+
         // Schedule Monthly M-Pesa Cost Check (Delegated to flavor-specific implementation)
         workerScheduler.schedule(this)
     }
