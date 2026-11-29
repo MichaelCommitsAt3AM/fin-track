@@ -7,6 +7,8 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
@@ -247,6 +249,15 @@ class MainActivity : FragmentActivity() { // Changed to FragmentActivity for Bio
                     val canSync by mainViewModel.canSync.collectAsState()
                     var showOfflineBanner by remember { mutableStateOf(true) }
 
+                    // In-app updates: checks at most once a day (release builds); the banner shows
+                    // on the main tabs and Settings, never during sign-in or onboarding
+                    val updateViewModel: com.fintrack.app.presentation.update.AppUpdateViewModel =
+                        androidx.hilt.navigation.compose.hiltViewModel()
+                    val updateState by updateViewModel.state.collectAsState()
+                    LaunchedEffect(Unit) { updateViewModel.checkIfDue() }
+                    val showUpdateBanner = com.fintrack.app.presentation.update.isUpdateBannerVisible(updateState) &&
+                        (currentRoute in mainTabRoutes || currentRoute == AppRoutes.Settings.route)
+
                     // Reset banner visibility when coming back online
                     LaunchedEffect(isOnline) {
                         if (isOnline) {
@@ -271,86 +282,104 @@ class MainActivity : FragmentActivity() { // Changed to FragmentActivity for Bio
                         }
                     }
 
-                    Box(modifier = Modifier.fillMaxSize()) {
-                        // Drawer state for profile drawer
-                        val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
-                        val scope = rememberCoroutineScope()
-
-                        ModalNavigationDrawer(
-                            drawerState = drawerState,
-                            gesturesEnabled = drawerState.isOpen,
-                            scrimColor = MaterialTheme.colorScheme.scrim.copy(alpha = 0.32f),
-                            drawerContent = {
-                                com.fintrack.app.presentation.home.ProfileDrawerContent(
-                                    user = currentUser,
-                                    onCloseDrawer = {
-                                        scope.launch { drawerState.close() }
-                                    },
-                                    onNavigateToProfile = {
-                                        scope.launch { drawerState.close() }
-                                        navController.navigate(AppRoutes.ManageProfile.route)
-                                    },
-                                    onNavigateToSettings = {
-                                        scope.launch { drawerState.close() }
-                                        navController.navigate(AppRoutes.Settings.route)
-                                    }
-                                )
-                            }
-                        ) {
-                            val isEdgeToEdge = currentRoute == "mpesa_onboarding"
-                            Scaffold(
-                                    contentWindowInsets = if (isEdgeToEdge) WindowInsets(0.dp) else WindowInsets.systemBars,
-                                    bottomBar = {
-                                        if (showBottomNav) {
-                                            BottomNavBar(navController = navController)
-                                        }
-                                    },
-                                    floatingActionButton = {
-                                        if (showBottomNav) {
-                                            FloatingActionButton(
-                                                    onClick = {
-                                                        navController.navigate(
-                                                                AppRoutes.AddTransaction.route
-                                                        )
-                                                    },
-                                                    containerColor = MaterialTheme.colorScheme.primary,
-                                                    contentColor = MaterialTheme.colorScheme.onPrimary,
-                                                    shape = CircleShape
-                                            ) {
-                                                Icon(
-                                                        imageVector = Icons.Default.Add,
-                                                        contentDescription = "Add Transaction"
-                                                )
-                                            }
-                                        }
-                                    },
-                                    floatingActionButtonPosition = FabPosition.End
-                            ) { paddingValues ->
-                                NavGraph(
-                                        navController = navController,
-                                        paddingValues = paddingValues,
-                                        startDestination = startDestination,
-                                        onOpenDrawer = { scope.launch { drawerState.open() } },
-                                        settingsIntegration = settingsIntegration,
-                                        onboardingIntegration = onboardingIntegration
-                                )
-                            }
-                        }
-
-                        // Global Offline Banner
-                        AnimatedVisibility(
-                                // Phone-only / sync-off profiles work fully offline: no banner
-                                visible = canSync && !isOnline && showOfflineBanner,
-                                enter = slideInVertically(initialOffsetY = { -it }),
-                                exit = slideOutVertically(targetOffsetY = { -it }),
-                                modifier = Modifier
-                                        .align(Alignment.TopCenter)
-                                        .fillMaxWidth()
-                                        .padding(WindowInsets.statusBars.asPaddingValues())
-                        ) {
-                            OfflineBanner(
-                                    onDismiss = { showOfflineBanner = false }
+                    Column(modifier = Modifier.fillMaxSize()) {
+                        // Update banner pushes the app down instead of covering it
+                        if (currentRoute in mainTabRoutes || currentRoute == AppRoutes.Settings.route) {
+                            com.fintrack.app.presentation.update.AppUpdateBanner(
+                                state = updateState,
+                                viewModel = updateViewModel
                             )
+                        }
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxWidth()
+                                // The banner already covers the status bar; don't pad for it twice
+                                .then(
+                                    if (showUpdateBanner) Modifier.consumeWindowInsets(WindowInsets.statusBars)
+                                    else Modifier
+                                )
+                        ) {
+                            // Drawer state for profile drawer
+                            val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
+                            val scope = rememberCoroutineScope()
+
+                            ModalNavigationDrawer(
+                                drawerState = drawerState,
+                                gesturesEnabled = drawerState.isOpen,
+                                scrimColor = MaterialTheme.colorScheme.scrim.copy(alpha = 0.32f),
+                                drawerContent = {
+                                    com.fintrack.app.presentation.home.ProfileDrawerContent(
+                                        user = currentUser,
+                                        onCloseDrawer = {
+                                            scope.launch { drawerState.close() }
+                                        },
+                                        onNavigateToProfile = {
+                                            scope.launch { drawerState.close() }
+                                            navController.navigate(AppRoutes.ManageProfile.route)
+                                        },
+                                        onNavigateToSettings = {
+                                            scope.launch { drawerState.close() }
+                                            navController.navigate(AppRoutes.Settings.route)
+                                        }
+                                    )
+                                }
+                            ) {
+                                val isEdgeToEdge = currentRoute == "mpesa_onboarding"
+                                Scaffold(
+                                        contentWindowInsets = if (isEdgeToEdge) WindowInsets(0.dp) else WindowInsets.systemBars,
+                                        bottomBar = {
+                                            if (showBottomNav) {
+                                                BottomNavBar(navController = navController)
+                                            }
+                                        },
+                                        floatingActionButton = {
+                                            if (showBottomNav) {
+                                                FloatingActionButton(
+                                                        onClick = {
+                                                            navController.navigate(
+                                                                    AppRoutes.AddTransaction.route
+                                                            )
+                                                        },
+                                                        containerColor = MaterialTheme.colorScheme.primary,
+                                                        contentColor = MaterialTheme.colorScheme.onPrimary,
+                                                        shape = CircleShape
+                                                ) {
+                                                    Icon(
+                                                            imageVector = Icons.Default.Add,
+                                                            contentDescription = "Add Transaction"
+                                                    )
+                                                }
+                                            }
+                                        },
+                                        floatingActionButtonPosition = FabPosition.End
+                                ) { paddingValues ->
+                                    NavGraph(
+                                            navController = navController,
+                                            paddingValues = paddingValues,
+                                            startDestination = startDestination,
+                                            onOpenDrawer = { scope.launch { drawerState.open() } },
+                                            settingsIntegration = settingsIntegration,
+                                            onboardingIntegration = onboardingIntegration
+                                    )
+                                }
+                            }
+
+                            // Global Offline Banner
+                            androidx.compose.animation.AnimatedVisibility(
+                                    // Phone-only / sync-off profiles work fully offline: no banner
+                                    visible = canSync && !isOnline && showOfflineBanner,
+                                    enter = slideInVertically(initialOffsetY = { -it }),
+                                    exit = slideOutVertically(targetOffsetY = { -it }),
+                                    modifier = Modifier
+                                            .align(Alignment.TopCenter)
+                                            .fillMaxWidth()
+                                            .padding(WindowInsets.statusBars.asPaddingValues())
+                            ) {
+                                OfflineBanner(
+                                        onDismiss = { showOfflineBanner = false }
+                                )
+                            }
                         }
                     }
                 }

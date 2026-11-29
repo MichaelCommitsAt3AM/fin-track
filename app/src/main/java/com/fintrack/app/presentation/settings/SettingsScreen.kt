@@ -229,6 +229,8 @@ fun SettingsScreen(
                 SettingsItem(icon = Icons.Default.Gavel, title = "Terms of Service", onClick = { navController.navigate(AppRoutes.TermsOfService.route) })
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                 SettingsItem(icon = Icons.Default.PrivacyTip, title = "Privacy Policy", onClick = { navController.navigate(AppRoutes.PrivacyPolicy.route) })
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                CheckForUpdatesItem()
             }
 
             Spacer(modifier = Modifier.height(32.dp))
@@ -611,4 +613,25 @@ fun getAvatarResource(avatarId: Int): Int {
         5 -> R.drawable.avatar_girl
         else -> R.drawable.avatar_default
     }
+}
+
+/** Settings row: shows the installed version and checks for updates; results show in the top banner. */
+@Composable
+private fun CheckForUpdatesItem(
+    viewModel: com.fintrack.app.presentation.update.AppUpdateViewModel = androidx.hilt.navigation.compose.hiltViewModel()
+) {
+    val state by viewModel.state.collectAsState()
+    val subtitle = when (state) {
+        com.fintrack.app.core.update.UpdateState.Checking -> "Checking…"
+        is com.fintrack.app.core.update.UpdateState.Downloading -> "Downloading update…"
+        else -> "Version ${com.fintrack.app.BuildConfig.VERSION_NAME}"
+    }
+    com.fintrack.app.core.ui.components.SettingsDetailItem(
+        icon = Icons.Default.SystemUpdate,
+        title = "Check for updates",
+        subtitle = subtitle,
+        trailing = com.fintrack.app.core.ui.components.DetailTrailing.None,
+        enabled = state != com.fintrack.app.core.update.UpdateState.Checking,
+        onClick = { viewModel.checkNow() }
+    )
 }
